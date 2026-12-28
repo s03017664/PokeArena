@@ -3,7 +3,7 @@
  * Shares identical JSON schema (pokearena_save_v2) between Web PWA & Android APK.
  */
 
-export const APP_VERSION = '5.2';
+export const APP_VERSION = '5.3';
 export const SAVE_SCHEMA_VERSION = 5;
 const STORAGE_KEY = 'pokearena_save_v2'; // Kept identical for zero-data-loss seamless v2.0 -> v3.0 -> v4.0 -> v5.0 upgrade!
 

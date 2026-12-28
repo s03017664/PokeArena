@@ -3241,6 +3241,7 @@ function switchCmdTab(which) {
 // ==================== WIRE ALL EVENTS & BOOT ====================
 function initApp() {
   if (
+    !window.__POKEARENA_IS_ANDROID_APK &&
     'serviceWorker' in navigator &&
     window.location.protocol !== 'file:' &&
     window.location.hostname !== 'appassets.androidplatform.net'

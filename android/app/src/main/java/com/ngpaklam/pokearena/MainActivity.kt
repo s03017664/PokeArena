@@ -2,11 +2,13 @@ package com.ngpaklam.pokearena
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import android.speech.RecognizerIntent
+import android.view.ViewGroup
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -271,6 +273,10 @@ class MainActivity : ComponentActivity() {
             .build()
 
         return WebView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
             setBackgroundColor(AndroidColor.parseColor("#090D1A"))
             settings.apply {
                 javaScriptEnabled = true
@@ -280,14 +286,22 @@ class MainActivity : ComponentActivity() {
                 blockNetworkImage = false
                 mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                 mediaPlaybackRequiresUserGesture = false
-                allowFileAccess = false
+                allowFileAccess = true
                 allowContentAccess = true
                 cacheMode = WebSettings.LOAD_DEFAULT
                 useWideViewPort = true
                 loadWithOverviewMode = true
                 builtInZoomControls = false
                 displayZoomControls = false
-                userAgentString = "Mozilla/5.0 (Linux; Android 15; SM-F966B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.200 Mobile Safari/537.36"
+                userAgentString = "Mozilla/5.0 (Linux; Android 15; SM-F966B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.200 Mobile Safari/537.36 PokeArenaAndroid/${BuildConfig.VERSION_NAME}"
+            }
+
+            // Clear stale static WebView cache automatically on APK versionCode upgrade (preserves localStorage & IndexedDB saves)
+            val prefs = getSharedPreferences("pokearena_prefs", Context.MODE_PRIVATE)
+            val lastVersionCode = prefs.getInt("last_version_code", -1)
+            if (lastVersionCode != BuildConfig.VERSION_CODE) {
+                clearCache(true)
+                prefs.edit().putInt("last_version_code", BuildConfig.VERSION_CODE).apply()
             }
 
             addJavascriptInterface(nativeBridge, "PokeArenaNative")
@@ -354,7 +368,17 @@ private fun PokeArenaHostScreen(
     ) {
         AndroidView(
             modifier = Modifier.fillMaxSize(),
-            factory = { createWebView() }
+            factory = { createWebView() },
+            update = { wv ->
+                if (wv.layoutParams?.width != ViewGroup.LayoutParams.MATCH_PARENT ||
+                    wv.layoutParams?.height != ViewGroup.LayoutParams.MATCH_PARENT
+                ) {
+                    wv.layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                }
+            }
         )
 
         AnimatedVisibility(

@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "GitHub Release Tag (e.g. v5.2)"
+        description: "GitHub Release Tag (e.g. v5.3)"
         required: false
-        default: "v5.2"
+        default: "v5.3"
 
 permissions:
   contents: write
@@ -125,6 +125,10 @@ jobs:
 
             - **Android 套件 ID**：`com.ngpaklam.pokearena`（已用固定 Keystore 簽署，可直接覆蓋舊版無痛更新，完整保留隊伍與戰績！）
             - **直接下載安裝**：撳下方 Assets 入面嘅 **`${{ steps.version.outputs.apk_filename }}`** 即可安裝落手機。
+            - **v5.3 徹底根治 Android 真機 APK 啟動全黑屏**：
+              - 📱 修正 `MainActivity.kt` 內 Jetpack Compose `AndroidView` 包裝 `WebView` 未設定 `MATCH_PARENT` `layoutParams` 導致 `100dvh`＋`overflow: hidden` 下 WebView 高度塌陷為 `0px`（全黑屏）的根本元兇
+              - 🧹 Android APK 環境主動停用並註銷舊 Service Worker、清除殘留靜態快取（完整保留 `localStorage` 與 IndexedDB 玩家存檔），升級版號自動清快取
+              - 🛡️ 新增啟動防崩潰急救保護層（遇異常顯示清晰訊息與「一鍵安全重置顯示狀態」），並確保放大專注模式永不寫入 `localStorage`
             - **v5.2 排版零黑邊＋放大專注模式徹底修復＋全遊戲質檢通過**：
               - 📐 徹底消除 Galaxy Z Fold 7 展開屏與直版手機底部多餘黑邊：重構對戰頁 `100dvh` 彈性撐滿佈局＋出招區 `flex-shrink: 0` 完整撐開，未放大時已一屏睇晒全部 4 招普通技＋2 招必殺技、零切字、零上下轆
               - 🔍 徹底修復「放大專注對戰」全黑畫面 Bug：改用獨立 `position: fixed; inset: 0; z-index: 9999` 三層全屏劇院（頂部 38px 比分與「↙️ 縮小返回」＋中間超大動態精靈舞台＋底部 6 招免掃區），並提升全部彈窗層級確保換精靈／道具／結算正常顯示
