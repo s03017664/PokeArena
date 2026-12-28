@@ -130,7 +130,8 @@ export function renderBattleStageAvatarHtml(pkmn, fighterState, opts = {}) {
     visualMode = 'animated',
     isPlayerSide = false,
     playerBackView = false,
-    typeGrad = 'linear-gradient(135deg,#334155,#0f172a)'
+    typeGrad = 'linear-gradient(135deg,#334155,#0f172a)',
+    typeIcon = '💎'
   } = opts;
 
   const form = fighterState && fighterState.transformForm;
@@ -164,8 +165,13 @@ export function renderBattleStageAvatarHtml(pkmn, fighterState, opts = {}) {
     ? `<img src="${firstUrl}" data-urls="${chain.join('|')}" data-fb="0" data-battle-sprite="1" data-is-animated-gif="${startsAsGif ? '1' : '0'}" alt="${pkmn.name}" class="poke-art-img battle-sprite-img ${motionCls} ${scaleCls}" loading="eager" decoding="async" onerror="window.handlePokeImgError(this)" /><span style="display:none">${ballSvg}</span>`
     : ballSvg;
 
+  const teraCrownHtml = (!isFainted && form === 'tera')
+    ? `<div class="tera-crown-jewel" style="background:${typeGrad};" title="💎 太晶化王冠"><span class="tera-crown-gem">${typeIcon}</span></div>`
+    : '';
+
   return `
     <div class="avatar-ring battle-sprite-pedestal ${auraCls}" style="background:${typeGrad};">
+      ${teraCrownHtml}
       ${!isFainted ? renderAmbientParticlesHtml(pkmn.type) : ''}
       <div class="sprite-ground-shadow ${isFainted ? 'is-fainted' : ''}"></div>
       <div class="sprite-flip-wrap ${shouldFlipX ? 'is-flipped' : ''}">

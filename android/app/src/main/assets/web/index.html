@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e11d48" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PokeArena 寶可夢親子對戰 v5.3</title>
+  <title>PokeArena 寶可夢親子對戰 v5.4</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
   <link rel="stylesheet" href="./styles/game.css" />
@@ -93,7 +93,7 @@
           <div class="brand-title-wrap">
             <h1 class="brand-title">
               <span>PokeArena 寶可夢親子對戰</span>
-              <span class="version-pill">v5.3</span>
+              <span class="version-pill">v5.4</span>
             </h1>
             <p class="brand-sub" id="deviceModeSub">Nintendo Switch 2 主機級親子競技場＋6 大寶可夢遊樂場</p>
           </div>
@@ -307,7 +307,7 @@
 
               <!-- Live Action Ticker -->
               <div id="lastActionBanner" class="action-ticker">
-                歡迎來到 PokeArena v5.3！點擊「🔍 放大專注對戰」即可全屏劇院式開打！
+                歡迎來到 PokeArena v5.4！支援真形態變身換圖、太晶王冠特效、單精靈精準查招與全世代 1,025+ 圖鑑！
               </div>
             </div>
           </div>
@@ -384,18 +384,18 @@
               <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
                 <button id="btnTransMega" type="button" class="move-btn" style="--move-accent:#e879f9;--move-glow:rgba(232,121,249,0.45);align-items:center;text-align:center;">
                   <span style="font-size:20px;">🧬</span>
-                  <span class="move-name">Mega 進化</span>
-                  <span style="font-size:10px;color:var(--text-muted);">+60HP 攻+25%</span>
+                  <span id="transMegaTitle" class="move-name">Mega 進化</span>
+                  <span id="transMegaSub" style="font-size:10px;color:var(--text-muted);">+60HP 攻+25%</span>
                 </button>
                 <button id="btnTransGmax" type="button" class="move-btn" style="--move-accent:#fb7185;--move-glow:rgba(251,113,133,0.45);align-items:center;text-align:center;">
                   <span style="font-size:20px;">⚡</span>
-                  <span class="move-name">超極巨化</span>
-                  <span style="font-size:10px;color:var(--text-muted);">+90HP 攻+20%</span>
+                  <span id="transGmaxTitle" class="move-name">超極巨化</span>
+                  <span id="transGmaxSub" style="font-size:10px;color:var(--text-muted);">+90HP 攻+20%</span>
                 </button>
                 <button id="btnTransTera" type="button" class="move-btn" style="--move-accent:#22d3ee;--move-glow:rgba(34,211,238,0.45);align-items:center;text-align:center;">
                   <span style="font-size:20px;">💎</span>
-                  <span class="move-name">太晶化</span>
-                  <span style="font-size:10px;color:var(--text-muted);">+40HP 攻+30%</span>
+                  <span id="transTeraTitle" class="move-name">太晶化</span>
+                  <span id="transTeraSub" style="font-size:10px;color:var(--text-muted);">+40HP 攻+30%</span>
                 </button>
               </div>
             </div>
@@ -501,12 +501,15 @@
       <div class="master-detail-layout">
         <div style="display:flex;flex-direction:column;gap:10px;">
           <div class="glass-panel" style="display:flex;flex-direction:column;gap:9px;">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
               <div>
-                <h2 style="margin:0;font-size:15px;font-weight:900;">📖 全世代最新寶可夢圖鑑</h2>
-                <p id="dexSyncStatus" style="margin:3px 0 0;font-size:11px;color:#34d399;">自動同步基礎、一階、二階、Mega、超極巨化、太晶化與地區形態</p>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <h2 style="margin:0;font-size:15px;font-weight:900;">📖 全世代最新寶可夢圖鑑</h2>
+                  <span id="dexSyncCountBadge" class="version-pill" style="font-size:10.5px;">準備同步全世代...</span>
+                </div>
+                <p id="dexSyncStatus" style="margin:3px 0 0;font-size:11px;color:#34d399;">自動同步 1,025+ 種寶可夢＋Mega、超極巨化、小智版、太晶化與地區形態</p>
               </div>
-              <button id="btnSyncLatestDex" type="button" class="hud-pill-btn active-gold">🔄 同步</button>
+              <button id="btnSyncLatestDex" type="button" class="hud-pill-btn active-gold">🔄 強制重新同步最新全圖鑑</button>
             </div>
 
             <div class="search-input-wrap">
@@ -561,19 +564,27 @@
 
             <!-- Dual-Direction Mode Switcher -->
             <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
-              <button id="btnMoveModeByPkmn" type="button" class="filter-pill is-active" style="text-align:center;padding:8px;">🔍 按寶可夢查全部招式</button>
-              <button id="btnMoveModeByType" type="button" class="filter-pill" style="text-align:center;padding:8px;">🎨 按 18 屬性查全部招式</button>
+              <button id="btnMoveModeByPkmn" type="button" class="filter-pill is-active" style="text-align:center;padding:9px;font-weight:900;">🔍 查單一寶可夢招式</button>
+              <button id="btnMoveModeByType" type="button" class="filter-pill" style="text-align:center;padding:9px;font-weight:900;">📚 按 18 屬性查全部招式</button>
             </div>
 
-            <!-- Mode A: Search By Pokémon -->
+            <!-- Mode A: Single-Pokémon Precision Move Lookup -->
             <div id="moveLookupByPkmnBox" style="display:flex;flex-direction:column;gap:8px;">
-              <div class="search-input-wrap">
-                <input id="movePkmnSearchInput" type="text" class="game-input" placeholder="輸入或講出寶可夢名（支援俗稱：比卡超、超夢夢、啟暴龍、甲賀忍蛙）" />
-                <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.65;">🔍</span>
-                <button type="button" data-voice-target="movePkmn" class="inline-mic-btn" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:10px;background:rgba(244,63,94,0.22);border:1px solid rgba(244,63,94,0.5);" title="廣東話語音查寶可夢招式">🎤</button>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <div class="search-input-wrap" style="flex:1;">
+                  <input id="movePkmnSearchInput" type="text" class="game-input" placeholder="輸入精靈名或俗稱（如：比卡超、超夢夢、咆哮虎、啟暴龍、忍蛙）" />
+                  <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.65;">🔍</span>
+                </div>
+                <button type="button" data-voice-target="movePkmn" class="inline-mic-btn hud-pill-btn voice-cta" style="padding:9px 12px;flex-shrink:0;" title="廣東話語音搵精靈">🎤 廣東話語音</button>
               </div>
+              <div id="movePkmnSearchCandidates" class="filter-pill-row no-scrollbar hidden"></div>
               <div id="movePkmnQuickChips" class="filter-pill-row no-scrollbar"></div>
               <div id="movePkmnHeaderCard"></div>
+              <div id="movePkmnSubTabs" class="hidden" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">
+                <button type="button" data-pkmnmvtab="battle6" class="filter-pill pkmn-mv-subtab-btn is-active" style="text-align:center;">⚔️ 本作實戰 6 招</button>
+                <button type="button" data-pkmnmvtab="allApi" class="filter-pill pkmn-mv-subtab-btn" style="text-align:center;">📚 PokéAPI 全部真實招式</button>
+                <button type="button" data-pkmnmvtab="ultOnly" class="filter-pill pkmn-mv-subtab-btn" style="text-align:center;">🔥 高威力／專屬絕招</button>
+              </div>
             </div>
 
             <!-- Mode B: Search By 18 Types -->
@@ -584,14 +595,13 @@
                 <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.65;">🔍</span>
                 <button type="button" data-voice-target="typeAll" class="inline-mic-btn" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:10px;background:rgba(244,63,94,0.22);border:1px solid rgba(244,63,94,0.5);" title="語音搜尋招式">🎤</button>
               </div>
-            </div>
-
-            <!-- Shared Move Kind Filter -->
-            <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;">
-              <button type="button" data-kind="all" class="filter-pill type-kind-btn is-active" style="text-align:center;">全部招式</button>
-              <button type="button" data-kind="ult" class="filter-pill type-kind-btn" style="text-align:center;">💥 絕招</button>
-              <button type="button" data-kind="normal" class="filter-pill type-kind-btn" style="text-align:center;">⚔️ 普通招</button>
-              <button type="button" data-kind="status" class="filter-pill type-kind-btn" style="text-align:center;">✨ 變化招</button>
+              <!-- Shared Move Kind Filter (Type Mode Only) -->
+              <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;">
+                <button type="button" data-kind="all" class="filter-pill type-kind-btn is-active" style="text-align:center;">全部招式</button>
+                <button type="button" data-kind="ult" class="filter-pill type-kind-btn" style="text-align:center;">💥 絕招</button>
+                <button type="button" data-kind="normal" class="filter-pill type-kind-btn" style="text-align:center;">⚔️ 普通招</button>
+                <button type="button" data-kind="status" class="filter-pill type-kind-btn" style="text-align:center;">✨ 變化招</button>
+              </div>
             </div>
           </div>
 
@@ -678,6 +688,20 @@
   </main>
 
   <!-- ==================== MODALS ==================== -->
+  <!-- v5.4 Mega / Special Form Choice Modal (e.g. Charizard Mega X vs Y, Mewtwo X vs Y) -->
+  <div id="megaFormChoiceModal" class="modal-backdrop hidden">
+    <div class="modal-sheet" style="max-width:460px;">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <h3 id="megaChoiceTitle" style="margin:0;font-size:16px;font-weight:900;">🧬 選擇超級進化形態</h3>
+          <p style="margin:2px 0 0;font-size:11px;color:var(--text-muted);">點擊選擇變身形態，即時切換官方新形態動態圖與屬性！</p>
+        </div>
+        <button id="btnCloseMegaChoice" type="button" class="hud-icon-btn">✕</button>
+      </div>
+      <div id="megaChoiceGrid" class="mega-choice-grid"></div>
+    </div>
+  </div>
+
   <!-- v5.1 Battle Settings & Special Modes Drawer Modal -->
   <div id="battleSettingsModal" class="modal-backdrop hidden">
     <div class="modal-sheet battle-settings-sheet">

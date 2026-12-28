@@ -1421,3 +1421,100 @@ body.focus-battle-mode .move-btn {
     min-height: 62px;
   }
 }
+
+/* ============================================================================
+ * PokeArena v5.4 — Tera Crystal Crown, Mega X/Y Choice Modal & Single-Pkmn Moves UI
+ * ============================================================================ */
+@keyframes teraCrownFloat {
+  0%, 100% { transform: translateX(-50%) translateY(0) scale(1); filter: drop-shadow(0 0 8px rgba(34,211,238,0.95)); }
+  50% { transform: translateX(-50%) translateY(-5px) scale(1.09); filter: drop-shadow(0 0 16px rgba(250,204,21,0.98)); }
+}
+
+.tera-crown-jewel {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  z-index: 12;
+  width: 34px;
+  height: 30px;
+  clip-path: polygon(50% 0%, 100% 38%, 82% 100%, 18% 100%, 0% 38%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 16px rgba(34, 211, 238, 0.9), inset 0 0 8px rgba(255, 255, 255, 0.7);
+  animation: teraCrownFloat 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.tera-crown-gem {
+  font-size: 14px;
+  line-height: 1;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.75));
+}
+
+.aura-tera .battle-sprite-img {
+  filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.95)) drop-shadow(0 0 18px rgba(192, 132, 252, 0.75)) contrast(1.12) saturate(1.28) !important;
+}
+
+.mega-choice-grid {
+  padding: 14px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mega-choice-card {
+  border-radius: 18px;
+  padding: 12px 10px;
+  background: var(--surface-inset);
+  border: 2px solid rgba(217, 70, 239, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  text-align: center;
+  color: var(--text-primary);
+  transition: transform 0.2s var(--sw2-spring), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mega-choice-card:hover {
+  transform: translateY(-3px);
+  border-color: #facc15;
+  box-shadow: 0 10px 24px rgba(217, 70, 239, 0.35);
+}
+
+.mega-choice-card:active {
+  transform: scale(0.95);
+}
+
+.move-shortcut-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 8px;
+}
+
+.move-shortcut-card {
+  border-radius: 15px;
+  padding: 9px 8px;
+  background: var(--surface);
+  border: 1.5px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: transform 0.18s var(--sw2-spring), border-color 0.15s ease;
+}
+
+.move-shortcut-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--sw2-cyan);
+}
+
+.move-shortcut-card.is-in-battle {
+  border-color: rgba(250, 204, 21, 0.72);
+  background: linear-gradient(160deg, rgba(250, 204, 21, 0.12), var(--surface));
+}

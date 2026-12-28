@@ -29,7 +29,7 @@ import {
   getBgmRuntimeStatus,
   speakText
 } from './audio.js';
-import { readDexCache, writeDexCache } from './dexCache.js';
+import { readDexCache, writeDexCache, readPkmnMovesCache, writePkmnMovesCache } from './dexCache.js';
 import {
   ARCHETYPES,
   HANDICAP_MODES,
@@ -102,6 +102,7 @@ import {
   FALLBACK_EVO_NAMES,
   FALLBACK_TYPE_MOVES,
   TRANSFORM_ART_MAP,
+  OFFICIAL_TRANSFORM_FORMS,
   getTypeMeta,
   getEffectiveness,
   normalizeSpokenQuery,
@@ -242,8 +243,9 @@ const state = {
   pickerSearch: '',
   pickerLimit: 36,
   moveLookupMode: 'byPkmn', // 'byPkmn' | 'byType'
-  moveLookupPkmnId: 25,
-  moveLookupPkmnName: '皮卡丘',
+  moveLookupPkmnId: null,
+  moveLookupPkmnName: '',
+  moveLookupSubTab: 'battle6', // 'battle6' | 'allApi' | 'ultOnly'
   pkmnMovesCache: {},
   typeAllSelected: 'grass',
   typeAllKind: 'all',
@@ -612,7 +614,8 @@ function renderWeatherFx() {
 
 // ==================== BATTLE RENDERING ====================
 function renderAvatar(pkmn, fighterState, slotNum = 1) {
-  const t = getTypeMeta(pkmn.type);
+  const activeTypeKey = (fighterState?.overrideTypes && fighterState.overrideTypes[0]) || pkmn.type;
+  const t = getTypeMeta(activeTypeKey);
   const mySide = duelCtrl?.isDuelActive() && !duelCtrl?.isSpectator()
     ? duelCtrl.getMyPlayerNum()
     : 1;
@@ -620,19 +623,22 @@ function renderAvatar(pkmn, fighterState, slotNum = 1) {
     visualMode: state.visualMode,
     isPlayerSide: slotNum === mySide,
     playerBackView: state.playerBackView,
-    typeGrad: t.grad
+    typeGrad: t.grad,
+    typeIcon: t.icon
   });
 }
 
 function updateFighterCard(num, f, pkmn, t) {
   const arch = ARCHETYPES[pkmn.archetype] || ARCHETYPES.speedster;
   const ab = pkmn.ability || resolveEntryAbility(pkmn);
+  const displayTypes = (f.overrideTypes && f.overrideTypes.length) ? f.overrideTypes : (pkmn.types || [pkmn.type]);
+  const primaryTypeMeta = getTypeMeta(displayTypes[0] || pkmn.type);
 
   document.getElementById(`avatarP${num}`).innerHTML = renderAvatar(pkmn, f, num);
-  document.getElementById(`nameP${num}`).textContent = pkmn.name;
+  document.getElementById(`nameP${num}`).textContent = f.overrideName || pkmn.name;
   const badge = document.getElementById(`typeBadgeP${num}`);
-  badge.style.background = t.grad;
-  badge.textContent = `${t.icon} ${t.name}`;
+  badge.style.background = primaryTypeMeta.grad;
+  badge.textContent = displayTypes.map((tk) => `${getTypeMeta(tk).icon} ${getTypeMeta(tk).name}`).join(' / ');
 
   // Stage 2 Archetype + Cost + Entry Ability Meta Row
   const archRow = document.getElementById(`archetypeRowP${num}`);
@@ -908,12 +914,47 @@ function renderBattle() {
     evoBar.classList.add('hidden');
   }
 
-  // Awakening & Bag buttons
+  // Awakening & Bag buttons (v5.4 dynamic official form availability)
   const usedTrans = state.transformUsed[activeNum];
+  const availForms = getAvailableTransformForms(activeP);
+  const hasMega = availForms.mega.length > 0;
+  const hasGmax = availForms.gmax.length > 0;
   document.getElementById('awakeningStatusLabel').textContent = usedTrans ? '本場已覺醒 ✓' : '可用 1 次';
-  ['btnTransMega', 'btnTransGmax', 'btnTransTera'].forEach((id) => {
-    document.getElementById(id).disabled = state.isAnimating || state.gameOver || usedTrans;
-  });
+
+  const megaBtn = document.getElementById('btnTransMega');
+  const gmaxBtn = document.getElementById('btnTransGmax');
+  const teraBtn = document.getElementById('btnTransTera');
+  if (megaBtn) {
+    megaBtn.disabled = state.isAnimating || state.gameOver || usedTrans || !hasMega;
+    megaBtn.style.opacity = hasMega ? '1' : '0.42';
+    const mt = document.getElementById('transMegaTitle');
+    const ms = document.getElementById('transMegaSub');
+    if (mt) {
+      if (!hasMega) mt.textContent = '無 Mega 形態';
+      else if (availForms.mega.length > 1) {
+        const hasXY = availForms.mega.some((x) => x.name.includes('X')) && availForms.mega.some((x) => x.name.includes('Y'));
+        mt.textContent = hasXY ? 'Mega X / Y' : '多形態覺醒';
+      } else {
+        mt.textContent = availForms.mega[0].name;
+      }
+    }
+    if (ms) ms.textContent = !hasMega ? '此精靈未有超級進化' : (availForms.mega.length > 1 ? '點擊揀形態 · +60HP' : '+60HP 攻+25% 換真圖');
+  }
+  if (gmaxBtn) {
+    gmaxBtn.disabled = state.isAnimating || state.gameOver || usedTrans || !hasGmax;
+    gmaxBtn.style.opacity = hasGmax ? '1' : '0.42';
+    const gt = document.getElementById('transGmaxTitle');
+    const gs = document.getElementById('transGmaxSub');
+    if (gt) gt.textContent = !hasGmax ? '無超極巨化' : availForms.gmax[0].name;
+    if (gs) gs.textContent = !hasGmax ? '改用太晶化覺醒' : '+90HP 攻+20% 換真圖';
+  }
+  if (teraBtn) {
+    teraBtn.disabled = state.isAnimating || state.gameOver || usedTrans;
+    const tt = document.getElementById('transTeraTitle');
+    const ts = document.getElementById('transTeraSub');
+    if (tt) tt.textContent = availForms.tera.length ? availForms.tera[0].name : '太晶化王冠';
+    if (ts) ts.textContent = '+40HP 攻+30% 結晶頭冠';
+  }
 
   const curItems = state.items[activeNum];
   document.getElementById('cntPotion').textContent = curItems.potion;
@@ -1633,8 +1674,97 @@ function renderLogs() {
   if (deskLog) deskLog.innerHTML = html;
 }
 
-// ==================== AWAKENING, GROWTH EVOLUTION, ITEMS & 3-TIER AI ====================
-function triggerAwakening(formType) {
+// ==================== v5.4 TRUE-FORM AWAKENING, GROWTH EVOLUTION, ITEMS & 3-TIER AI ====================
+function getBaseSpeciesId(pkmn) {
+  const dexId = Number(pkmn?.dexId || 0);
+  const found = state.dexAllEntries.find((e) => e.id === dexId);
+  return (found && found.speciesId) || dexId;
+}
+
+function getAvailableTransformForms(pkmn) {
+  const speciesId = getBaseSpeciesId(pkmn);
+  const curated = OFFICIAL_TRANSFORM_FORMS[speciesId] || {};
+  const result = {
+    mega: (curated.mega || []).map((x) => ({ ...x })),
+    gmax: (curated.gmax || []).map((x) => ({ ...x })),
+    tera: (curated.tera || []).map((x) => ({ ...x }))
+  };
+
+  // Dynamically discover additional official forms from synced PokéAPI Dex entries sharing speciesId
+  const seenMega = new Set(result.mega.map((x) => x.id));
+  const seenGmax = new Set(result.gmax.map((x) => x.id));
+  const seenTera = new Set(result.tera.map((x) => x.id));
+
+  state.dexAllEntries.forEach((e) => {
+    if (e.speciesId !== speciesId || e.id === speciesId) return;
+    const slug = (e.en || '').toLowerCase();
+    if (slug.includes('-mega') || slug.includes('-ash') || slug.includes('-primal') || slug.includes('-crowned')) {
+      if (!seenMega.has(e.id)) {
+        seenMega.add(e.id);
+        result.mega.push({
+          id: e.id,
+          name: e.displayName || e.name,
+          badge: e.formBadge || '🧬 Mega',
+          types: e.types || ['normal']
+        });
+      }
+    } else if (slug.includes('-gmax') || slug.includes('-eternamax')) {
+      if (!seenGmax.has(e.id)) {
+        seenGmax.add(e.id);
+        result.gmax.push({
+          id: e.id,
+          name: e.displayName || e.name,
+          badge: e.formBadge || '⚡ 超極巨化',
+          types: e.types || ['normal']
+        });
+      }
+    } else if (slug.includes('-terastal') || slug.includes('-stellar')) {
+      if (!seenTera.has(e.id)) {
+        seenTera.add(e.id);
+        result.tera.push({
+          id: e.id,
+          name: e.displayName || e.name,
+          badge: '💎 太晶形態',
+          types: e.types || ['normal']
+        });
+      }
+    }
+  });
+  return result;
+}
+
+function openMegaFormChoiceModal(pkmn, forms) {
+  const modal = document.getElementById('megaFormChoiceModal');
+  const titleEl = document.getElementById('megaChoiceTitle');
+  const grid = document.getElementById('megaChoiceGrid');
+  if (!modal || !grid) return;
+  if (titleEl) titleEl.textContent = `🧬 選擇「${pkmn.name}」超級進化形態`;
+  grid.innerHTML = forms.map((fm, idx) => {
+    const typePills = (fm.types || [pkmn.type])
+      .map((tk) => `<span class="type-chip" style="background:${getTypeMeta(tk).grad};font-size:10px;">${getTypeMeta(tk).icon} ${getTypeMeta(tk).name}</span>`)
+      .join('');
+    return `
+      <button type="button" class="mega-choice-card" data-mega-idx="${idx}">
+        <div style="width:92px;height:92px;display:flex;align-items:center;justify-content:center;">
+          ${renderPokemonImgHtml(fm.id, fm.name, 'w-full h-full')}
+        </div>
+        <div style="font-size:14px;font-weight:900;">${fm.name}</div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center;">${typePills}</div>
+        <span style="font-size:10.5px;color:#fde047;font-weight:900;">+60 HP · 攻 +25%</span>
+      </button>
+    `;
+  }).join('');
+  grid.querySelectorAll('.mega-choice-card').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const chosen = forms[Number(btn.dataset.megaIdx)];
+      modal.classList.add('hidden');
+      if (chosen) triggerAwakening('mega', chosen);
+    });
+  });
+  modal.classList.remove('hidden');
+}
+
+function triggerAwakening(formType, chosenForm = null) {
   if (state.isAnimating || state.gameOver) return;
   if (duelCtrl?.isDuelActive()) {
     duelCtrl.commitBlindAction({ actionType: 'awaken', formType });
@@ -1645,6 +1775,30 @@ function triggerAwakening(formType) {
   const f = state.fighters[num];
   const p = getPokemon(f.id);
   const owner = num === 1 ? '爸爸' : '仔仔';
+  const availForms = getAvailableTransformForms(p);
+
+  // If Mega has 2+ official forms (e.g. Charizard X/Y, Mewtwo X/Y), open choice modal first!
+  if (formType === 'mega' && !chosenForm) {
+    if (availForms.mega.length === 0) {
+      showToast(`ℹ️「${p.name}」冇官方超級進化形態，請改用「💎 太晶化」覺醒！`);
+      return;
+    }
+    if (availForms.mega.length > 1) {
+      playSound('click');
+      openMegaFormChoiceModal(p, availForms.mega);
+      return;
+    }
+    chosenForm = availForms.mega[0];
+  } else if (formType === 'gmax' && !chosenForm) {
+    if (availForms.gmax.length === 0) {
+      showToast(`ℹ️「${p.name}」冇官方超極巨化形態，請改用「💎 太晶化」覺醒！`);
+      return;
+    }
+    chosenForm = availForms.gmax[0];
+  } else if (formType === 'tera' && !chosenForm && availForms.tera.length > 0) {
+    chosenForm = availForms.tera[0];
+  }
+
   state.transformUsed[num] = true;
   f.transformForm = formType;
 
@@ -1655,19 +1809,39 @@ function triggerAwakening(formType) {
 
   if (formType === 'mega') {
     hpAdd = 60; f.permAtkMult *= 1.25;
-    if (TRANSFORM_ART_MAP.mega[p.dexId]) f.overrideDexId = TRANSFORM_ART_MAP.mega[p.dexId];
-    title = `🧬 Mega 進化 · ${p.name}！`;
-    sub = `${owner} 發動超級進化！HP +60 · 攻 +25%`;
+    if (chosenForm) {
+      f.overrideDexId = chosenForm.id;
+      f.overrideName = chosenForm.name;
+      if (chosenForm.types?.length) f.overrideTypes = chosenForm.types.slice();
+    } else if (TRANSFORM_ART_MAP.mega[p.dexId]) {
+      f.overrideDexId = TRANSFORM_ART_MAP.mega[p.dexId];
+    }
+    const newName = f.overrideName || `超級${p.name}`;
+    title = `🧬 ${newName} 覺醒！`;
+    sub = `${owner} 發動超級變身！HP +60 · 攻 +25%`;
   } else if (formType === 'gmax') {
     hpAdd = 90; f.permAtkMult *= 1.2;
-    if (TRANSFORM_ART_MAP.gmax[p.dexId]) f.overrideDexId = TRANSFORM_ART_MAP.gmax[p.dexId];
-    title = `⚡ 超極巨化 · ${p.name}！`;
+    if (chosenForm) {
+      f.overrideDexId = chosenForm.id;
+      f.overrideName = chosenForm.name;
+      if (chosenForm.types?.length) f.overrideTypes = chosenForm.types.slice();
+    } else if (TRANSFORM_ART_MAP.gmax[p.dexId]) {
+      f.overrideDexId = TRANSFORM_ART_MAP.gmax[p.dexId];
+    }
+    const newName = f.overrideName || `超極巨化${p.name}`;
+    title = `⚡ ${newName}！`;
     sub = `${owner} 發動超極巨化！HP +90 · 攻 +20%`;
     grad = 'linear-gradient(135deg,#e11d48,#f97316)';
   } else {
     hpAdd = 40; f.permAtkMult *= 1.3;
-    title = `💎 太晶化 · ${p.name}！`;
-    sub = `${owner} 發動太晶化！HP +40 · 攻 +30%`;
+    if (chosenForm) {
+      f.overrideDexId = chosenForm.id;
+      f.overrideName = chosenForm.name;
+      if (chosenForm.types?.length) f.overrideTypes = chosenForm.types.slice();
+    }
+    const newName = f.overrideName || `太晶${p.name}`;
+    title = `💎 ${newName}！`;
+    sub = `${owner} 發動太晶化王冠！HP +40 · 攻 +30%`;
     grad = 'linear-gradient(135deg,#06b6d4,#6366f1)';
   }
   f.maxHp += hpAdd;
@@ -1676,14 +1850,15 @@ function triggerAwakening(formType) {
   state.scores.bondTriggers = (state.scores.bondTriggers || 0) + 1;
   checkAndAwardBadges();
   playSound('transform');
+  playPokemonCry(f.overrideDexId || p.dexId);
   triggerHaptic('ult');
   if (vfxEngine) vfxEngine.playSupport(num, 'transform');
-  const kickerMap = { mega: 'MEGA EVOLUTION', gmax: 'GIGANTAMAX AWAKENING', tera: 'TERASTALLIZE BURST' };
+  const kickerMap = { mega: 'MEGA EVOLUTION', gmax: 'GIGANTAMAX AWAKENING', tera: 'TERASTALLIZE CROWN' };
   showArenaCutin(title, sub, grad, f.overrideDexId || p.dexId, kickerMap[formType] || 'AWAKENING');
   const stageEl = document.getElementById('arenaStage');
   stageEl.classList.add('arena-shake');
   setTimeout(() => stageEl.classList.remove('arena-shake'), 480);
-  if (state.announcerOn) speakText(`${owner}嘅${p.name}發動${formType === 'mega' ? '超級進化' : (formType === 'gmax' ? '超極巨化' : '太晶化')}！`);
+  if (state.announcerOn) speakText(`${owner}嘅${f.overrideName || p.name}登場！`);
   showFloatingDamage(num, -hpAdd, true, '覺醒變身!');
   document.getElementById('lastActionBanner').textContent = `${title} ${sub}`;
   state.logs.unshift(`${title} ${sub}`);
@@ -1901,6 +2076,8 @@ function resetFighterStats(f) {
   f.atkDebuffTurns = 0;
   f.transformForm = null;
   f.overrideDexId = null;
+  f.overrideName = null;
+  f.overrideTypes = null;
   f.permAtkMult = 1.0;
   f.evoStacks = 0;
   f.heldItemId = undefined;
@@ -1967,10 +2144,18 @@ function setBattleMode(mode, silent = false) {
   renderBattle();
 }
 
+function updateDexSyncCountBadge() {
+  const badge = document.getElementById('dexSyncCountBadge');
+  if (!badge) return;
+  const speciesSet = new Set(state.dexAllEntries.map((e) => e.speciesId || e.id));
+  badge.textContent = `已同步 ${speciesSet.size} 種・共 ${state.dexAllEntries.length} 形態`;
+}
+
 // ==================== POKEDEX WITH PERSISTENT INDEXEDDB FULL-GEN SYNC ====================
 async function syncAllLatestDex(forceRefresh = false) {
   if (state.dexSyncing) return;
   const statusEl = document.getElementById('dexSyncStatus');
+  updateDexSyncCountBadge();
 
   // 1. Instant boot from IndexedDB cache if not forcing refresh
   if (!forceRefresh && !state.dexSynced) {
@@ -1979,6 +2164,7 @@ async function syncAllLatestDex(forceRefresh = false) {
       state.dexAllEntries = cached.entries;
       state.evoNextMap = cached.evoNextMap || {};
       state.dexSynced = true;
+      updateDexSyncCountBadge();
       if (statusEl) statusEl.textContent = `⚡ 已由本地快取秒開全球圖鑑（共 ${cached.entries.length} 隻含全形態與種族值）`;
       if (state.activeTab === 'dex') renderDex();
       if (!cached.isStale) return;
@@ -2082,6 +2268,7 @@ async function syncAllLatestDex(forceRefresh = false) {
     if (parsed.length > 0) {
       state.dexAllEntries = parsed;
       state.dexSynced = true;
+      updateDexSyncCountBadge();
       await writeDexCache({ entries: parsed, evoNextMap: nextMap });
       if (statusEl) statusEl.textContent = `✅ 已同步並快取全世代官方圖鑑（共 ${parsed.length} 隻全形態＋種族值）`;
       if (forceRefresh) showToast(`✅ 已同步並快取 ${parsed.length} 隻寶可夢全形態！`);
@@ -2376,65 +2563,129 @@ function renderMoveQuickChips() {
   });
 }
 
-function resolvePokemonForMoveLookup(rawQuery) {
+function searchPokemonCandidatesForMoveLookup(rawQuery) {
   const q = normalizeSpokenQuery(rawQuery);
-  if (!q) return null;
+  if (!q) return [];
   const low = q.toLowerCase();
-  const preset = POKEMON_LIST.find((p) => p.name === q || p.name.includes(q) || p.en.toLowerCase().includes(low));
-  if (preset) return { id: preset.dexId, name: preset.name, types: preset.types || [preset.type] };
-  const dex = state.dexAllEntries.find((e) => e.name === q || e.displayName.includes(q) || (e.en && e.en.toLowerCase().includes(low)));
-  if (dex) return { id: dex.id, name: dex.displayName || dex.name, types: dex.types || ['normal'] };
-  return null;
+  const seen = new Set();
+  const matches = [];
+  const add = (item, priority) => {
+    if (!item || seen.has(item.id)) return;
+    seen.add(item.id);
+    matches.push({ ...item, _prio: priority });
+  };
+
+  POKEMON_LIST.forEach((p) => {
+    const enLow = (p.en || '').toLowerCase();
+    if (p.name === q || enLow === low || String(p.dexId) === q) {
+      add({ id: p.dexId, name: p.name, types: p.types || [p.type] }, 1);
+    } else if (p.name.includes(q) || enLow.includes(low)) {
+      add({ id: p.dexId, name: p.name, types: p.types || [p.type] }, 2);
+    }
+  });
+
+  state.dexAllEntries.forEach((e) => {
+    const disp = e.displayName || e.name || '';
+    const nm = e.name || '';
+    const enLow = (e.en || '').toLowerCase();
+    if (disp === q || nm === q || enLow === low || String(e.id) === q) {
+      add({ id: e.id, name: disp, types: e.types || ['normal'] }, disp === q ? 0 : 1);
+    } else if (disp.includes(q) || nm.includes(q) || enLow.includes(low)) {
+      add({ id: e.id, name: disp, types: e.types || ['normal'] }, 3);
+    }
+  });
+
+  matches.sort((a, b) => a._prio - b._prio || a.id - b.id);
+  return matches.slice(0, 10);
+}
+
+function resolvePokemonForMoveLookup(rawQuery) {
+  const candidates = searchPokemonCandidatesForMoveLookup(rawQuery);
+  return candidates[0] || null;
+}
+
+function clearMoveLookupPokemon() {
+  state.moveLookupPkmnId = null;
+  state.moveLookupPkmnName = '';
+  const inp = document.getElementById('movePkmnSearchInput');
+  if (inp) inp.value = '';
+  const cand = document.getElementById('movePkmnSearchCandidates');
+  if (cand) { cand.innerHTML = ''; cand.classList.add('hidden'); }
+  renderMoveQuickChips();
+  renderMovesLookupView();
 }
 
 function selectMoveLookupPokemon(dexId, name, force = false) {
   state.moveLookupPkmnId = dexId;
   state.moveLookupPkmnName = name;
+  const cand = document.getElementById('movePkmnSearchCandidates');
+  if (cand) cand.classList.add('hidden');
   renderMoveQuickChips();
   loadPokemonMovesData(dexId, name, force);
 }
 
+function getBattle6MovesForDexId(dexId, fallbackName, fallbackTypes) {
+  const preset = POKEMON_LIST.find((p) => p.dexId === dexId);
+  if (preset) {
+    return preset.moves.map((m, idx) => ({
+      name: m.name,
+      power: m.dmg,
+      typeKey: preset.type,
+      kind: m.kind,
+      damageClass: idx % 2 === 0 ? 'physical' : 'special',
+      isSignature: idx === 5,
+      desc: m.desc,
+      pokemon: [preset.name]
+    }));
+  }
+  const dexEntry = state.dexAllEntries.find((e) => e.id === dexId) || {
+    id: dexId,
+    speciesId: dexId,
+    name: fallbackName,
+    displayName: fallbackName,
+    types: fallbackTypes || ['normal'],
+    formCategory: 'stage2'
+  };
+  const fid = ensureBattleFighterFromDex(dexEntry);
+  const fighterObj = getPokemon(fid);
+  return (fighterObj.moves || []).map((m, idx) => ({
+    name: m.name,
+    power: m.dmg,
+    typeKey: fighterObj.type || (fallbackTypes && fallbackTypes[0]) || 'normal',
+    kind: m.kind,
+    damageClass: idx % 2 === 0 ? 'physical' : 'special',
+    isSignature: idx === 5,
+    desc: m.desc,
+    pokemon: [fighterObj.name]
+  }));
+}
+
 async function loadPokemonMovesData(dexId, name, force = false) {
-  const cacheKey = `pkmn_moves_v2_${dexId}`;
-  if (!force && state.pkmnMovesCache[dexId]) {
+  if (!dexId) {
+    renderMovesLookupView();
+    return;
+  }
+  if (!force && state.pkmnMovesCache[dexId] && state.pkmnMovesCache[dexId].source === 'live') {
     renderMovesLookupView();
     return;
   }
   if (!force) {
-    try {
-      const saved = JSON.parse(localStorage.getItem(cacheKey) || 'null');
-      if (saved && Array.isArray(saved.moves) && saved.moves.length) {
-        state.pkmnMovesCache[dexId] = saved;
-        renderMovesLookupView();
-        return;
-      }
-    } catch (e) {}
+    const idbSaved = await readPkmnMovesCache(dexId);
+    if (idbSaved && Array.isArray(idbSaved.moves) && idbSaved.moves.length) {
+      state.pkmnMovesCache[dexId] = idbSaved;
+      renderMovesLookupView();
+      return;
+    }
   }
 
-  // Instant curated/offline preview while live PokéAPI loads
+  // Instant curated/battle-6 preview while live PokéAPI loads
   const preset = POKEMON_LIST.find((p) => p.dexId === dexId);
   const dexEntry = state.dexAllEntries.find((e) => e.id === dexId);
   const types = (preset && preset.types) || (dexEntry && dexEntry.types) || ['normal'];
   const primaryType = types[0] || 'normal';
-  const fallbackMoves = preset
-    ? preset.moves.map((m, idx) => ({
-        name: m.name,
-        power: m.dmg,
-        typeKey: preset.type,
-        kind: m.kind,
-        damageClass: idx % 2 === 0 ? 'physical' : 'special',
-        isSignature: idx === 5,
-        desc: m.desc,
-        pokemon: [preset.name]
-      }))
-    : (FALLBACK_TYPE_MOVES[primaryType] || FALLBACK_TYPE_MOVES.normal).map((m) => ({
-        ...m,
-        typeKey: primaryType,
-        damageClass: m.kind === 'status' ? 'status' : 'special',
-        isSignature: (m.pokemon || []).length <= 2 && m.power >= 70
-      }));
+  const battle6 = getBattle6MovesForDexId(dexId, name, types);
 
-  state.pkmnMovesCache[dexId] = { source: 'fallback', name, dexId, types, moves: fallbackMoves };
+  state.pkmnMovesCache[dexId] = { source: 'fallback', name, dexId, types, moves: battle6 };
   renderMovesLookupView();
 
   try {
@@ -2494,7 +2745,7 @@ async function loadPokemonMovesData(dexId, name, force = false) {
     if (moves.length) {
       const payload = { source: 'live', name, dexId, types: liveTypes.length ? liveTypes : types, moves };
       state.pkmnMovesCache[dexId] = payload;
-      try { localStorage.setItem(cacheKey, JSON.stringify(payload)); } catch (_) {}
+      writePkmnMovesCache(dexId, payload);
       if (state.moveLookupPkmnId === dexId && state.moveLookupMode === 'byPkmn') {
         renderMovesLookupView();
       }
@@ -2573,7 +2824,11 @@ function setMoveLookupMode(mode) {
 
   if (mode === 'byPkmn') {
     renderMoveQuickChips();
-    loadPokemonMovesData(state.moveLookupPkmnId, state.moveLookupPkmnName, false);
+    if (state.moveLookupPkmnId) {
+      loadPokemonMovesData(state.moveLookupPkmnId, state.moveLookupPkmnName, false);
+    } else {
+      renderMovesLookupView();
+    }
   } else {
     renderAllTypeButtons();
     loadTypeAllData(state.typeAllSelected, false);
@@ -2613,41 +2868,158 @@ function renderMoveDetailPane(move, typeInfo) {
   });
 }
 
+function getSpeciesFormsForLookup(dexId) {
+  const cur = state.dexAllEntries.find((e) => e.id === dexId);
+  const spId = (cur && cur.speciesId) || dexId;
+  const forms = state.dexAllEntries.filter((e) => e.speciesId === spId);
+  const seen = new Set(forms.map((f) => f.id));
+  const curated = OFFICIAL_TRANSFORM_FORMS[spId] || {};
+  [...(curated.mega || []), ...(curated.gmax || []), ...(curated.tera || [])].forEach((cf) => {
+    if (!seen.has(cf.id)) {
+      seen.add(cf.id);
+      forms.push({ id: cf.id, speciesId: spId, name: cf.name, displayName: cf.name, types: cf.types });
+    }
+  });
+  return forms;
+}
+
 function renderMovesLookupView() {
   const list = document.getElementById('typeAllMovesList');
   const badgeEl = document.getElementById('typeAllStatusBadge');
   const statsEl = document.getElementById('typeAllStatsText');
   const pkmnHeader = document.getElementById('movePkmnHeaderCard');
+  const subTabs = document.getElementById('movePkmnSubTabs');
 
   let rawMoves = [];
   let fallbackTypeInfo = getTypeMeta(state.typeAllSelected);
 
   if (state.moveLookupMode === 'byPkmn') {
+    // Before locking onto a single Pokémon, show clean "Currently Battling + Popular" shortcut cards
+    if (!state.moveLookupPkmnId) {
+      if (pkmnHeader) pkmnHeader.innerHTML = '';
+      if (subTabs) subTabs.classList.add('hidden');
+      badgeEl.textContent = '🔍 揀選一隻寶可夢（或上方輸入／廣東話語音搜尋）';
+      statsEl.textContent = '只顯示該精靈真實招式';
+
+      const inBattleIds = new Set();
+      const cards = [];
+      [1, 2].forEach((slot) => {
+        const f = state.fighters[slot];
+        if (!f) return;
+        const p = getPokemon(f.id);
+        const id = f.overrideDexId || p.dexId;
+        if (!inBattleIds.has(id)) {
+          inBattleIds.add(id);
+          cards.push({ id, name: f.overrideName || p.name, tag: slot === 1 ? '⚔️ 爸爸出戰中' : '⚔️ 仔仔出戰中', inBattle: true });
+        }
+      });
+      const popular = [
+        { id: 6, name: '噴火龍' }, { id: 25, name: '皮卡丘' }, { id: 658, name: '甲賀忍蛙' },
+        { id: 727, name: '熾焰咆哮虎' }, { id: 150, name: '超夢' }, { id: 448, name: '路卡利歐' },
+        { id: 384, name: '烈空坐' }, { id: 149, name: '快龍' }, { id: 1008, name: '密勒頓' },
+        { id: 1017, name: '厄鬼椪' }, { id: 1024, name: '太樂巴戈斯' }, { id: 94, name: '耿鬼' }
+      ];
+      popular.forEach((p) => {
+        if (!inBattleIds.has(p.id)) {
+          inBattleIds.add(p.id);
+          cards.push({ ...p, tag: '🔥 熱門捷徑', inBattle: false });
+        }
+      });
+
+      list.innerHTML = `<div class="move-shortcut-grid">${cards.map((c) => `
+        <button type="button" class="move-shortcut-card ${c.inBattle ? 'is-in-battle' : ''}" data-shortcut-id="${c.id}" data-shortcut-name="${c.name}">
+          <span style="font-size:9.5px;font-weight:900;color:${c.inBattle ? '#fde047' : 'var(--text-muted)'};">${c.tag}</span>
+          <div style="width:58px;height:58px;display:flex;align-items:center;justify-content:center;">
+            ${renderPokemonImgHtml(c.id, c.name, 'w-full h-full')}
+          </div>
+          <strong style="font-size:13px;">${c.name}</strong>
+          <span style="font-size:10px;color:var(--text-muted);">#${String(c.id).padStart(4, '0')}</span>
+        </button>
+      `).join('')}</div>`;
+      list.querySelectorAll('.move-shortcut-card').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          playSound('click');
+          selectMoveLookupPokemon(Number(btn.dataset.shortcutId), btn.dataset.shortcutName);
+        });
+      });
+      return;
+    }
+
+    if (subTabs) {
+      subTabs.classList.remove('hidden');
+      subTabs.querySelectorAll('.pkmn-mv-subtab-btn').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.pkmnmvtab === state.moveLookupSubTab);
+      });
+    }
+
     const data = state.pkmnMovesCache[state.moveLookupPkmnId];
     if (!data) return;
-    rawMoves = data.moves || [];
+    const battle6 = getBattle6MovesForDexId(data.dexId, data.name, data.types);
+    const apiAll = data.moves || battle6;
+
+    if (state.moveLookupSubTab === 'battle6') {
+      rawMoves = battle6;
+    } else if (state.moveLookupSubTab === 'ultOnly') {
+      rawMoves = apiAll.filter((m) => (m.power || 0) >= 80 || m.isSignature || m.kind === 'ult');
+      if (!rawMoves.length) rawMoves = battle6.filter((m) => m.kind === 'ult');
+    } else {
+      rawMoves = apiAll;
+    }
+
     fallbackTypeInfo = getTypeMeta(data.types?.[0] || 'normal');
-    badgeEl.textContent = `🔍 ${data.name} 全部真實招式 · ${data.source === 'live' ? '全球圖鑑連線' : '離線精選'}`;
+    badgeEl.textContent = `🔍 已鎖定「${data.name}」真實招式 · ${data.source === 'live' ? 'PokéAPI 已快取' : '即時實戰招式'}`;
+
+    const speciesForms = getSpeciesFormsForLookup(data.dexId);
+    const formsRowHtml = speciesForms.length > 1
+      ? `<div class="filter-pill-row no-scrollbar" style="margin-top:8px;">
+          ${speciesForms.map((fm) => `
+            <button type="button" class="filter-pill move-form-switch-btn ${fm.id === data.dexId ? 'is-active' : ''}" data-form-id="${fm.id}" data-form-name="${fm.displayName || fm.name}" style="font-size:10.5px;padding:4px 9px;">
+              ${fm.displayName || fm.name}
+            </button>
+          `).join('')}
+        </div>`
+      : '';
+
     if (pkmnHeader) {
       pkmnHeader.innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:14px;background:${fallbackTypeInfo.grad};color:#fff;">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <div style="width:50px;height:50px;border-radius:12px;background:rgba(9,13,26,0.35);padding:3px;">
-              ${renderPokemonImgHtml(data.dexId, data.name, 'w-full h-full')}
-            </div>
-            <div>
-              <div style="font-size:15px;font-weight:900;">${data.name} <span style="font-size:11px;opacity:.85;">#${String(data.dexId).padStart(4, '0')}</span></div>
-              <div style="display:flex;gap:4px;margin-top:2px;">
-                ${(data.types || ['normal']).map((tk) => `<span class="type-chip" style="background:rgba(9,13,26,0.5);font-size:9.5px;">${getTypeMeta(tk).icon} ${getTypeMeta(tk).name}</span>`).join('')}
+        <div style="padding:10px 12px;border-radius:15px;background:${fallbackTypeInfo.grad};color:#fff;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:56px;height:56px;border-radius:14px;background:rgba(9,13,26,0.35);padding:3px;flex-shrink:0;">
+                ${renderPokemonImgHtml(data.dexId, data.name, 'w-full h-full')}
+              </div>
+              <div>
+                <div style="font-size:16px;font-weight:900;">${data.name} <span style="font-size:11px;opacity:.85;">#${String(data.dexId).padStart(4, '0')}</span></div>
+                <div style="display:flex;gap:4px;margin-top:3px;flex-wrap:wrap;">
+                  ${(data.types || ['normal']).map((tk) => `<span class="type-chip" style="background:rgba(9,13,26,0.5);font-size:10px;">${getTypeMeta(tk).icon} ${getTypeMeta(tk).name}</span>`).join('')}
+                </div>
               </div>
             </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button id="btnMoveHeaderSpeak" type="button" class="hud-icon-btn" style="background:rgba(9,13,26,0.45);color:#fff;" title="朗讀精靈名稱">🔊</button>
+              <button id="btnClearMoveLookup" type="button" class="stage-mini-btn" style="background:rgba(9,13,26,0.55);border-color:rgba(255,255,255,0.45);color:#fff;">✕ 換查另一隻</button>
+            </div>
           </div>
-          <button id="btnMoveHeaderSpeak" type="button" class="hud-icon-btn" style="background:rgba(9,13,26,0.45);color:#fff;">🔊</button>
+          ${formsRowHtml}
         </div>
       `;
-      pkmnHeader.querySelector('#btnMoveHeaderSpeak')?.addEventListener('click', () => speakText(data.name));
+      pkmnHeader.querySelector('#btnMoveHeaderSpeak')?.addEventListener('click', () => {
+        playPokemonCry(data.dexId);
+        speakText(data.name);
+      });
+      pkmnHeader.querySelector('#btnClearMoveLookup')?.addEventListener('click', () => {
+        playSound('click');
+        clearMoveLookupPokemon();
+      });
+      pkmnHeader.querySelectorAll('.move-form-switch-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          playSound('click');
+          selectMoveLookupPokemon(Number(btn.dataset.formId), btn.dataset.formName);
+        });
+      });
     }
   } else {
+    if (subTabs) subTabs.classList.add('hidden');
     const data = state.typeAllCache[state.typeAllSelected];
     if (!data) return;
     rawMoves = data.moves || [];
@@ -2657,7 +3029,7 @@ function renderMovesLookupView() {
 
   const q = state.moveLookupMode === 'byType' ? state.typeAllSearch.trim().toLowerCase() : '';
   const filtered = rawMoves.filter((m) => {
-    if (state.typeAllKind !== 'all' && m.kind !== state.typeAllKind) return false;
+    if (state.moveLookupMode === 'byType' && state.typeAllKind !== 'all' && m.kind !== state.typeAllKind) return false;
     if (!q) return true;
     return m.name.toLowerCase().includes(q) || m.desc.toLowerCase().includes(q) || (m.pokemon || []).some((p) => p.toLowerCase().includes(q));
   });
@@ -3613,17 +3985,58 @@ function initApp() {
   document.getElementById('btnCloseTypeChart').addEventListener('click', () => document.getElementById('typeChartModal').classList.add('hidden'));
   document.getElementById('typeChartModal').addEventListener('click', (e) => { if (e.target.id === 'typeChartModal') e.target.classList.add('hidden'); });
 
+  document.getElementById('btnCloseMegaChoice')?.addEventListener('click', () => {
+    document.getElementById('megaFormChoiceModal')?.classList.add('hidden');
+  });
+  document.getElementById('megaFormChoiceModal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'megaFormChoiceModal') document.getElementById('megaFormChoiceModal')?.classList.add('hidden');
+  });
+
   document.getElementById('btnMoveModeByPkmn').addEventListener('click', () => { playSound('click'); setMoveLookupMode('byPkmn'); });
   document.getElementById('btnMoveModeByType').addEventListener('click', () => { playSound('click'); setMoveLookupMode('byType'); });
+  document.querySelectorAll('.pkmn-mv-subtab-btn').forEach((b) => b.addEventListener('click', () => {
+    playSound('click');
+    state.moveLookupSubTab = b.dataset.pkmnmvtab;
+    renderMovesLookupView();
+  }));
   document.getElementById('movePkmnSearchInput').addEventListener('input', (e) => {
-    const hit = resolvePokemonForMoveLookup(e.target.value);
-    if (hit && hit.id !== state.moveLookupPkmnId) {
-      selectMoveLookupPokemon(hit.id, hit.name);
+    const raw = e.target.value.trim();
+    const candBox = document.getElementById('movePkmnSearchCandidates');
+    if (!raw) {
+      if (candBox) { candBox.innerHTML = ''; candBox.classList.add('hidden'); }
+      return;
+    }
+    const candidates = searchPokemonCandidatesForMoveLookup(raw);
+    if (candidates.length === 1 || (candidates.length > 0 && candidates[0]._prio <= 1)) {
+      const top = candidates[0];
+      if (top.id !== state.moveLookupPkmnId) {
+        selectMoveLookupPokemon(top.id, top.name);
+      }
+    }
+    if (candBox && candidates.length > 1) {
+      candBox.classList.remove('hidden');
+      candBox.innerHTML = candidates.map((c) => `
+        <button type="button" class="filter-pill ${c.id === state.moveLookupPkmnId ? 'is-active' : ''}" data-cid="${c.id}" data-cname="${c.name}" style="font-size:11px;padding:5px 10px;">
+          ${c.name} #${c.id}
+        </button>
+      `).join('');
+      candBox.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          playSound('click');
+          selectMoveLookupPokemon(Number(btn.dataset.cid), btn.dataset.cname);
+        });
+      });
+    } else if (candBox) {
+      candBox.classList.add('hidden');
     }
   });
   document.getElementById('btnReloadTypeApi').addEventListener('click', () => {
-    if (state.moveLookupMode === 'byPkmn') selectMoveLookupPokemon(state.moveLookupPkmnId, state.moveLookupPkmnName, true);
-    else loadTypeAllData(state.typeAllSelected, true);
+    if (state.moveLookupMode === 'byPkmn') {
+      if (state.moveLookupPkmnId) selectMoveLookupPokemon(state.moveLookupPkmnId, state.moveLookupPkmnName, true);
+      else showToast('請先揀選或搜尋一隻寶可夢！');
+    } else {
+      loadTypeAllData(state.typeAllSelected, true);
+    }
   });
   document.getElementById('typeAllSearchInput').addEventListener('input', (e) => { state.typeAllSearch = e.target.value; renderMovesLookupView(); });
   document.querySelectorAll('.type-kind-btn').forEach((b) => b.addEventListener('click', () => {

@@ -94,8 +94,111 @@ export function getEffectiveness(atkType, defTypes) {
 }
 
 export const TRANSFORM_ART_MAP = {
-  mega: { 3: 10033, 6: 10034, 9: 10036, 94: 10038, 150: 10043, 282: 10051, 376: 10076, 384: 10079, 448: 10059 },
-  gmax: { 3: 10195, 6: 10196, 9: 10197, 25: 10199, 68: 10201, 94: 10202, 131: 10204, 812: 10209, 815: 10210 }
+  mega: {
+    3: 10033, 6: 10034, 9: 10036, 94: 10038, 130: 10041, 150: 10043,
+    282: 10051, 376: 10076, 382: 10077, 383: 10078, 384: 10079,
+    445: 10058, 448: 10059, 658: 10117, 888: 10188, 889: 10189
+  },
+  gmax: {
+    3: 10195, 6: 10196, 9: 10197, 25: 10199, 68: 10201, 94: 10202,
+    131: 10204, 143: 10206, 812: 10209, 815: 10210, 818: 10211, 890: 10190
+  },
+  tera: {
+    1017: 1017,
+    1024: 10276
+  }
+};
+
+// v5.4 Curated Official Transform Forms Registry (Mega X/Y, Ash-Greninja, G-Max, Primal, Crowned, Tera)
+export const OFFICIAL_TRANSFORM_FORMS = {
+  3: {
+    mega: [{ id: 10033, name: '超級妙蛙花', badge: '🧬 Mega', types: ['grass', 'poison'] }],
+    gmax: [{ id: 10195, name: '超極巨化妙蛙花', badge: '⚡ 超極巨化', types: ['grass', 'poison'] }]
+  },
+  6: {
+    mega: [
+      { id: 10034, name: '超級噴火龍 X', badge: '🧬 Mega X', types: ['fire', 'dragon'] },
+      { id: 10035, name: '超級噴火龍 Y', badge: '🧬 Mega Y', types: ['fire', 'flying'] }
+    ],
+    gmax: [{ id: 10196, name: '超極巨化噴火龍', badge: '⚡ 超極巨化', types: ['fire', 'flying'] }]
+  },
+  9: {
+    mega: [{ id: 10036, name: '超級水箭龜', badge: '🧬 Mega', types: ['water'] }],
+    gmax: [{ id: 10197, name: '超極巨化水箭龜', badge: '⚡ 超極巨化', types: ['water'] }]
+  },
+  25: {
+    gmax: [{ id: 10199, name: '超極巨化皮卡丘', badge: '⚡ 超極巨化', types: ['electric'] }]
+  },
+  68: {
+    gmax: [{ id: 10201, name: '超極巨化怪力', badge: '⚡ 超極巨化', types: ['fighting'] }]
+  },
+  94: {
+    mega: [{ id: 10038, name: '超級耿鬼', badge: '🧬 Mega', types: ['ghost', 'poison'] }],
+    gmax: [{ id: 10202, name: '超極巨化耿鬼', badge: '⚡ 超極巨化', types: ['ghost', 'poison'] }]
+  },
+  130: {
+    mega: [{ id: 10041, name: '超級暴鯉龍', badge: '🧬 Mega', types: ['water', 'dark'] }]
+  },
+  131: {
+    gmax: [{ id: 10204, name: '超極巨化拉普拉斯', badge: '⚡ 超極巨化', types: ['water', 'ice'] }]
+  },
+  143: {
+    gmax: [{ id: 10206, name: '超極巨化卡比獸', badge: '⚡ 超極巨化', types: ['normal'] }]
+  },
+  150: {
+    mega: [
+      { id: 10043, name: '超級超夢 X', badge: '🧬 Mega X', types: ['psychic', 'fighting'] },
+      { id: 10044, name: '超級超夢 Y', badge: '🧬 Mega Y', types: ['psychic'] }
+    ]
+  },
+  282: {
+    mega: [{ id: 10051, name: '超級沙奈朵', badge: '🧬 Mega', types: ['psychic', 'fairy'] }]
+  },
+  376: {
+    mega: [{ id: 10076, name: '超級巨金怪', badge: '🧬 Mega', types: ['steel', 'psychic'] }]
+  },
+  382: {
+    mega: [{ id: 10077, name: '原始蓋歐卡', badge: '🌊 原始回歸', types: ['water'] }]
+  },
+  383: {
+    mega: [{ id: 10078, name: '原始固拉多', badge: '🌋 原始回歸', types: ['ground', 'fire'] }]
+  },
+  384: {
+    mega: [{ id: 10079, name: '超級烈空坐', badge: '🧬 Mega', types: ['dragon', 'flying'] }]
+  },
+  445: {
+    mega: [{ id: 10058, name: '超級烈咬陸鯊', badge: '🧬 Mega', types: ['dragon', 'ground'] }]
+  },
+  448: {
+    mega: [{ id: 10059, name: '超級路卡利歐', badge: '🧬 Mega', types: ['fighting', 'steel'] }]
+  },
+  658: {
+    mega: [{ id: 10117, name: '小智版甲賀忍蛙', badge: '💧 羈絆變身', types: ['water', 'dark'] }]
+  },
+  812: {
+    gmax: [{ id: 10209, name: '超極巨化轟擂金剛猩', badge: '⚡ 超極巨化', types: ['grass'] }]
+  },
+  815: {
+    gmax: [{ id: 10210, name: '超極巨化閃焰王牌', badge: '⚡ 超極巨化', types: ['fire'] }]
+  },
+  818: {
+    gmax: [{ id: 10211, name: '超極巨化千面避役', badge: '⚡ 超極巨化', types: ['water'] }]
+  },
+  888: {
+    mega: [{ id: 10188, name: '蒼響 (劍之王)', badge: '⚔️ 劍之王', types: ['fairy', 'steel'] }]
+  },
+  889: {
+    mega: [{ id: 10189, name: '藏瑪然特 (盾之王)', badge: '🛡️ 盾之王', types: ['fighting', 'steel'] }]
+  },
+  890: {
+    gmax: [{ id: 10190, name: '無極巨化無極汰那', badge: '⚡ 無極巨化', types: ['poison', 'dragon'] }]
+  },
+  1017: {
+    tera: [{ id: 1017, name: '厄鬼椪 (太晶化)', badge: '💎 太晶化', types: ['grass'] }]
+  },
+  1024: {
+    tera: [{ id: 10276, name: '太樂巴戈斯 (太晶形態)', badge: '💎 太晶形態', types: ['normal'] }]
+  }
 };
 
 // 20 Signature Parent-Kid Roster Fighters (extended dynamically by all 1,025+ Pokémon & forms)
@@ -459,20 +562,38 @@ export const CURATED_ALL_FORMS_FALLBACK = [
   { id: 94, speciesId: 94, name: '耿鬼', displayName: '耿鬼', en: 'gengar', types: ['ghost', 'poison'], formCategory: 'stage2', formBadge: '⏫ 二階進化' },
   { id: 10038, speciesId: 94, name: '耿鬼', displayName: '超級耿鬼 (Mega)', en: 'gengar-mega', types: ['ghost', 'poison'], formCategory: 'mega', formBadge: '🧬 超級進化' },
   { id: 10202, speciesId: 94, name: '耿鬼', displayName: '超極巨化耿鬼', en: 'gengar-gmax', types: ['ghost', 'poison'], formCategory: 'gmax', formBadge: '⚡ 超極巨化' },
+  { id: 130, speciesId: 130, name: '暴鯉龍', displayName: '暴鯉龍', en: 'gyarados', types: ['water', 'flying'], formCategory: 'stage1', formBadge: '⬆️ 一階進化' },
+  { id: 10041, speciesId: 130, name: '暴鯉龍', displayName: '超級暴鯉龍 (Mega)', en: 'gyarados-mega', types: ['water', 'dark'], formCategory: 'mega', formBadge: '🧬 超級進化' },
   { id: 143, speciesId: 143, name: '卡比獸', displayName: '卡比獸', en: 'snorlax', types: ['normal'], formCategory: 'stage1', formBadge: '⬆️ 一階進化' },
+  { id: 10206, speciesId: 143, name: '卡比獸', displayName: '超極巨化卡比獸', en: 'snorlax-gmax', types: ['normal'], formCategory: 'gmax', formBadge: '⚡ 超極巨化' },
   { id: 149, speciesId: 149, name: '快龍', displayName: '快龍', en: 'dragonite', types: ['dragon', 'flying'], formCategory: 'stage2', formBadge: '⏫ 二階進化' },
   { id: 150, speciesId: 150, name: '超夢', displayName: '超夢', en: 'mewtwo', types: ['psychic'], formCategory: 'basic', formBadge: '🥚 基礎' },
   { id: 10043, speciesId: 150, name: '超夢', displayName: '超級超夢 X (Mega)', en: 'mewtwo-mega-x', types: ['psychic', 'fighting'], formCategory: 'mega', formBadge: '🧬 超級進化' },
+  { id: 10044, speciesId: 150, name: '超夢', displayName: '超級超夢 Y (Mega)', en: 'mewtwo-mega-y', types: ['psychic'], formCategory: 'mega', formBadge: '🧬 超級進化' },
+  { id: 282, speciesId: 282, name: '沙奈朵', displayName: '沙奈朵', en: 'gardevoir', types: ['psychic', 'fairy'], formCategory: 'stage2', formBadge: '⏫ 二階進化' },
+  { id: 10051, speciesId: 282, name: '沙奈朵', displayName: '超級沙奈朵 (Mega)', en: 'gardevoir-mega', types: ['psychic', 'fairy'], formCategory: 'mega', formBadge: '🧬 超級進化' },
+  { id: 376, speciesId: 376, name: '巨金怪', displayName: '巨金怪', en: 'metagross', types: ['steel', 'psychic'], formCategory: 'stage2', formBadge: '⏫ 二階進化' },
+  { id: 10076, speciesId: 376, name: '巨金怪', displayName: '超級巨金怪 (Mega)', en: 'metagross-mega', types: ['steel', 'psychic'], formCategory: 'mega', formBadge: '🧬 超級進化' },
+  { id: 382, speciesId: 382, name: '蓋歐卡', displayName: '蓋歐卡', en: 'kyogre', types: ['water'], formCategory: 'basic', formBadge: '🥚 基礎' },
+  { id: 10077, speciesId: 382, name: '蓋歐卡', displayName: '原始蓋歐卡', en: 'kyogre-primal', types: ['water'], formCategory: 'mega', formBadge: '🌊 原始回歸' },
+  { id: 383, speciesId: 383, name: '固拉多', displayName: '固拉多', en: 'groudon', types: ['ground'], formCategory: 'basic', formBadge: '🥚 基礎' },
+  { id: 10078, speciesId: 383, name: '固拉多', displayName: '原始固拉多', en: 'groudon-primal', types: ['ground', 'fire'], formCategory: 'mega', formBadge: '🌋 原始回歸' },
   { id: 384, speciesId: 384, name: '烈空坐', displayName: '烈空坐', en: 'rayquaza', types: ['dragon', 'flying'], formCategory: 'basic', formBadge: '🥚 基礎' },
   { id: 10079, speciesId: 384, name: '烈空坐', displayName: '超級烈空坐 (Mega)', en: 'rayquaza-mega', types: ['dragon', 'flying'], formCategory: 'mega', formBadge: '🧬 超級進化' },
+  { id: 445, speciesId: 445, name: '烈咬陸鯊', displayName: '烈咬陸鯊', en: 'garchomp', types: ['dragon', 'ground'], formCategory: 'stage2', formBadge: '⏫ 二階進化' },
+  { id: 10058, speciesId: 445, name: '烈咬陸鯊', displayName: '超級烈咬陸鯊 (Mega)', en: 'garchomp-mega', types: ['dragon', 'ground'], formCategory: 'mega', formBadge: '🧬 超級進化' },
   { id: 447, speciesId: 447, name: '利歐路', displayName: '利歐路', en: 'riolu', types: ['fighting'], formCategory: 'basic', formBadge: '🥚 基礎' },
   { id: 448, speciesId: 448, name: '路卡利歐', displayName: '路卡利歐', en: 'lucario', types: ['fighting', 'steel'], formCategory: 'stage1', formBadge: '⬆️ 一階進化' },
   { id: 10059, speciesId: 448, name: '路卡利歐', displayName: '超級路卡利歐 (Mega)', en: 'lucario-mega', types: ['fighting', 'steel'], formCategory: 'mega', formBadge: '🧬 超級進化' },
   { id: 658, speciesId: 658, name: '甲賀忍蛙', displayName: '甲賀忍蛙', en: 'greninja', types: ['water', 'dark'], formCategory: 'stage2', formBadge: '⏫ 二階進化' },
+  { id: 10117, speciesId: 658, name: '甲賀忍蛙', displayName: '小智版甲賀忍蛙', en: 'greninja-ash', types: ['water', 'dark'], formCategory: 'mega', formBadge: '💧 羈絆變身' },
+  { id: 727, speciesId: 727, name: '熾焰咆哮虎', displayName: '熾焰咆哮虎', en: 'incineroar', types: ['fire', 'dark'], formCategory: 'stage2', formBadge: '⏫ 二階進化' },
   { id: 888, speciesId: 888, name: '蒼響', displayName: '蒼響', en: 'zacian', types: ['fairy', 'steel'], formCategory: 'basic', formBadge: '🥚 基礎' },
+  { id: 10188, speciesId: 888, name: '蒼響', displayName: '蒼響 (劍之王)', en: 'zacian-crowned', types: ['fairy', 'steel'], formCategory: 'mega', formBadge: '⚔️ 劍之王' },
   { id: 1008, speciesId: 1008, name: '密勒頓', displayName: '密勒頓', en: 'miraidon', types: ['electric', 'dragon'], formCategory: 'basic', formBadge: '🥚 基礎' },
   { id: 1017, speciesId: 1017, name: '厄鬼椪', displayName: '厄鬼椪 (碧草面具)', en: 'ogerpon', types: ['grass'], formCategory: 'tera', formBadge: '💎 太晶化' },
-  { id: 1024, speciesId: 1024, name: '太樂巴戈斯', displayName: '太樂巴戈斯 (太晶形態)', en: 'terapagos-terastal', types: ['normal'], formCategory: 'tera', formBadge: '💎 太晶化' }
+  { id: 1024, speciesId: 1024, name: '太樂巴戈斯', displayName: '太樂巴戈斯', en: 'terapagos', types: ['normal'], formCategory: 'tera', formBadge: '💎 太晶化' },
+  { id: 10276, speciesId: 1024, name: '太樂巴戈斯', displayName: '太樂巴戈斯 (太晶形態)', en: 'terapagos-terastal', types: ['normal'], formCategory: 'tera', formBadge: '💎 太晶化' }
 ];
 
 export const FALLBACK_EVO_NEXT = {
@@ -537,14 +658,18 @@ export const HK_POKEMON_ALIASES = {
   '啟暴龍': '快龍', '啓暴龍': '快龍', '肥大': '快龍',
   '背背龍': '拉普拉斯', '乘龍': '拉普拉斯', '背背': '拉普拉斯',
   '鯉魚龍': '暴鯉龍', '伊貝': '伊布', '冰伊貝': '冰伊布',
-  '忍蛙': '甲賀忍蛙', '小智忍蛙': '甲賀忍蛙',
+  '忍蛙': '甲賀忍蛙', '小智忍蛙': '小智版甲賀忍蛙', '小智版忍蛙': '小智版甲賀忍蛙', 'greninja': '甲賀忍蛙',
+  '咆哮虎': '熾焰咆哮虎', '火貓': '熾焰咆哮虎', '火老虎': '熾焰咆哮虎', 'incineroar': '熾焰咆哮虎',
   '烈空座': '烈空坐', '裂空座': '烈空坐',
   '路卡': '路卡利歐', '路卡利奧': '路卡利歐', '利奧路': '利歐路',
   '卡比': '卡比獸', '沙奈': '沙奈朵', '巨金': '巨金怪',
   '劍狗': '蒼響', '多龍': '多龍巴魯托', '火兔': '閃焰王牌',
   '大猩猩': '轟擂金剛猩', '電貓': '捷拉奧拉',
   '古拉頓': '固拉多', '海皇牙': '蓋歐卡', '創世神': '阿爾宙斯',
-  '假面喵': '魔幻假面喵', '傻鴨': '可達鴨'
+  '假面喵': '魔幻假面喵', '傻鴨': '可達鴨',
+  '密勒頓': '密勒頓', 'miraidon': '密勒頓',
+  '厄鬼椪': '厄鬼椪', 'ogerpon': '厄鬼椪',
+  '太樂巴戈斯': '太樂巴戈斯', 'terapagos': '太樂巴戈斯'
 };
 
 export function normalizeSpokenQuery(raw) {
@@ -698,6 +823,8 @@ export function classifyPokemonForm(p, parentMap, zhBaseName) {
   if (slug.includes('-hisui')) return { formCategory: 'regional', formBadge: '🌍 洗翠形態', displayName: `洗翠${zhBaseName}` };
   if (slug.includes('-paldea')) return { formCategory: 'regional', formBadge: '🌍 帕底亞形態', displayName: `帕底亞${zhBaseName}` };
   if (slug.includes('-primal')) return { formCategory: 'mega', formBadge: '🧬 原始回歸', displayName: `原始${zhBaseName}` };
+  if (slug.includes('-ash')) return { formCategory: 'mega', formBadge: '💧 羈絆變身', displayName: `小智版${zhBaseName}` };
+  if (slug.includes('-crowned')) return { formCategory: 'mega', formBadge: '⚔️ 王冠形態', displayName: `${zhBaseName} (王冠形態)` };
   if (slug.includes('-eternamax')) return { formCategory: 'gmax', formBadge: '⚡ 無極巨化', displayName: `無極巨化${zhBaseName}` };
 
   const spId = p.pokemonspecy && p.pokemonspecy.id;

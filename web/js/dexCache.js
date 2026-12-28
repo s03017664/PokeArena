@@ -89,3 +89,44 @@ export async function writeDexCache(payload) {
     return false;
   }
 }
+
+export async function readPkmnMovesCache(dexId) {
+  const key = `pkmn_moves_v54_${dexId}`;
+  try {
+    const db = await openDb();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const req = tx.objectStore(STORE_NAME).get(key);
+      req.onsuccess = () => {
+        const val = req.result;
+        if (val && Array.isArray(val.moves) && val.moves.length > 0) resolve(val);
+        else resolve(null);
+      };
+      req.onerror = () => resolve(null);
+    });
+  } catch (e) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || 'null');
+      if (saved && Array.isArray(saved.moves) && saved.moves.length > 0) return saved;
+    } catch (_) {}
+    return null;
+  }
+}
+
+export async function writePkmnMovesCache(dexId, payload) {
+  const key = `pkmn_moves_v54_${dexId}`;
+  const record = { ...payload, savedAt: Date.now() };
+  try {
+    const db = await openDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(record, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    return true;
+  } catch (e) {
+    try { localStorage.setItem(key, JSON.stringify(record)); } catch (_) {}
+    return false;
+  }
+}
