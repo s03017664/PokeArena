@@ -3177,6 +3177,14 @@ function triggerImportSave() {
 function switchTab(tab) {
   const normalized = tab === 'classify' ? 'honors' : tab;
   state.activeTab = normalized;
+  document.body.classList.toggle('is-battle-tab', normalized === 'battle');
+  if (normalized !== 'battle' && state.bigArena) {
+    state.bigArena = false;
+    document.body.classList.remove('focus-battle-mode');
+    document.getElementById('arenaStage')?.classList.remove('big-arena-mode');
+    const focusBtn = document.getElementById('btnFocusBattle');
+    if (focusBtn) focusBtn.textContent = '🔍 放大專注對戰';
+  }
   const map = {
     battle: 'viewBattle',
     playground: 'viewPlayground',
@@ -3245,6 +3253,7 @@ function initApp() {
   const vfxCanvas = document.getElementById('arenaVfxCanvas');
   if (vfxCanvas) vfxEngine = new BattleVfxEngine(vfxCanvas);
 
+  document.body.classList.add('is-battle-tab');
   applyTheme(state.theme);
   selectArenaScene(state.sceneId, true);
   renderWeatherFx();
@@ -3328,7 +3337,10 @@ function initApp() {
       document.getElementById('battleSettingsModal')?.classList.add('hidden');
       switchCmdTab('moves');
     }
-    setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+    requestAnimationFrame(() => {
+      window.dispatchEvent(new Event('resize'));
+      setTimeout(() => window.dispatchEvent(new Event('resize')), 120);
+    });
   };
 
   document.getElementById('btnFocusBattle')?.addEventListener('click', () => {

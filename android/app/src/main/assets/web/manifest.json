@@ -1,8 +1,8 @@
 {
   "id": "com.ngpaklam.pokearena",
-  "name": "PokeArena 寶可夢親子對戰 v5.1",
-  "short_name": "PokeArena v5.1",
-  "description": "Nintendo Switch 2 主機級寶可夢親子對戰與遊樂場 v5.1 — 一鍵放大專注全屏對戰、極簡設定抽屜、Android 真機 3D 動態精靈強化與 6 大親子遊樂場！",
+  "name": "PokeArena 寶可夢親子對戰 v5.2",
+  "short_name": "PokeArena v5.2",
+  "description": "Nintendo Switch 2 主機級寶可夢親子對戰與遊樂場 v5.2 — 消除底部黑邊 6 招免掃全見、修復放大專注全屏對戰模式、全遊戲實玩質檢通過！",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
