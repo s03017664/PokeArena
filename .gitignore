@@ -6,6 +6,8 @@ android/app/build/
 android/app/release.keystore
 *.keystore
 *.jks
+signing.env
+KEYSTORE_BASE64.txt
 
 # Build output
 dist/
