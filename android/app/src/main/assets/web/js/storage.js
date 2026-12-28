@@ -3,9 +3,9 @@
  * Shares identical JSON schema (pokearena_save_v2) between Web PWA & Android APK.
  */
 
-export const APP_VERSION = '4.0';
-export const SAVE_SCHEMA_VERSION = 4;
-const STORAGE_KEY = 'pokearena_save_v2'; // Kept identical for zero-data-loss seamless v2.0 -> v3.0 -> v4.0 upgrade!
+export const APP_VERSION = '5.0';
+export const SAVE_SCHEMA_VERSION = 5;
+const STORAGE_KEY = 'pokearena_save_v2'; // Kept identical for zero-data-loss seamless v2.0 -> v3.0 -> v4.0 -> v5.0 upgrade!
 
 export function getDefaultSaveData() {
   return {
@@ -33,6 +33,7 @@ export function getDefaultSaveData() {
       remotePagesUrl: '',     // Optional GitHub Pages URL for 4G/5G zero-install QR
       fairMode: false,        // true = Disable Lv.3+ Bond anime comeback triggers for pure competitive play
       kidEffHint: true,       // true = Show kid-friendly type effectiveness badges (🔥 2× 絕佳 / ⚠️ 0.5× 微弱 / ❌ 無效)
+      studyChargeEnabled: false, // v5.0 Mode 6: Knowledge Charge Switch for battles & AR
       weather: 'clear'
     },
     scores: {
@@ -80,7 +81,16 @@ export function getDefaultSaveData() {
       bestFloor: 0,
       bestSquad: [],
       activeRun: null
-    }
+    },
+    // v5.0 Economy, Rewards Vault & 6 Playground Modes
+    gymCoins: 250,
+    rewardsVault: null,
+    tcgCards: {},
+    tcgFreePackDate: '',
+    arCaptured: [],
+    campRoster: ['pikachu', 'charizard', 'greninja', 'eevee'],
+    studyBank: null,
+    studyStats: { answered: 0, correct: 0 }
   };
 }
 
@@ -151,7 +161,15 @@ export function mergeSaveData(base, incoming) {
     raidClears: typeof incoming.raidClears === 'number' ? incoming.raidClears : base.raidClears,
     battleTower: incoming.battleTower
       ? { ...base.battleTower, ...incoming.battleTower }
-      : base.battleTower
+      : base.battleTower,
+    gymCoins: typeof incoming.gymCoins === 'number' ? incoming.gymCoins : base.gymCoins,
+    rewardsVault: incoming.rewardsVault || base.rewardsVault,
+    tcgCards: incoming.tcgCards && typeof incoming.tcgCards === 'object' ? incoming.tcgCards : base.tcgCards,
+    tcgFreePackDate: incoming.tcgFreePackDate || base.tcgFreePackDate,
+    arCaptured: Array.isArray(incoming.arCaptured) ? incoming.arCaptured : base.arCaptured,
+    campRoster: Array.isArray(incoming.campRoster) && incoming.campRoster.length ? incoming.campRoster : base.campRoster,
+    studyBank: Array.isArray(incoming.studyBank) ? incoming.studyBank : base.studyBank,
+    studyStats: incoming.studyStats ? { ...base.studyStats, ...incoming.studyStats } : base.studyStats
   };
 }
 

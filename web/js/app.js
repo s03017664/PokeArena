@@ -56,6 +56,21 @@ import { createCoopRaidController } from './coopRaidController.js';
 import { createBattleTowerController } from './battleTowerController.js';
 import { createMatchRecapController } from './matchRecapController.js';
 import { createGistSyncController } from './gistSync.js';
+import { playPokemonCry } from './pokemonCry.js';
+import {
+  startOfflinePreload,
+  cancelOfflineDownload,
+  getOfflinePackStats,
+  clearOfflinePack,
+  isOfflineDownloadRunning
+} from './offlinePack.js';
+import {
+  createRewardsVaultController,
+  awardGymCoins,
+  updateCoinHudBadges,
+  ensureEconomyState
+} from './rewardsVault.js';
+import { createPlaygroundHubController } from './playgroundHub.js';
 import {
   installSpriteFallbackHandler,
   renderBattleStageAvatarHtml,
@@ -109,6 +124,8 @@ let raidCtrl = null;
 let towerCtrl = null;
 let recapCtrl = null;
 let gistCtrl = null;
+let rewardsCtrl = null;
+let playgroundCtrl = null;
 let aiTimer = null;
 let toastTimer = null;
 let voiceTarget = null;
@@ -1137,7 +1154,7 @@ function tickCooldowns(fighter) {
   });
 }
 
-function executeMove(moveIndex) {
+function executeMove(moveIndex, _kcAlreadyChecked = false) {
   if (state.isAnimating || state.gameOver) return;
   if (duelCtrl?.isDuelActive()) {
     duelCtrl.commitBlindAction({ actionType: 'move', moveIndex });
@@ -1153,6 +1170,26 @@ function executeMove(moveIndex) {
   const defArch = ARCHETYPES[defP.archetype] || ARCHETYPES.speedster;
   const move = getEffectiveMoves(atkP)[moveIndex];
   if (!move) return;
+
+  // v5.0 Mode 6: Optional Knowledge Charge before Ultimate moves!
+  if (
+    !_kcAlreadyChecked &&
+    move.kind === 'ult' &&
+    saveData.settings?.studyChargeEnabled &&
+    (!isAiActive() || atkNum === 1) &&
+    playgroundCtrl &&
+    (state.freeUltMode || atkF.sp >= move.spCost) &&
+    (state.freeUltMode || (atkF.cooldowns[moveIndex] || 0) <= 0)
+  ) {
+    playgroundCtrl.triggerKnowledgeChargePopup(`「${move.name}」威力 1.5× 必中會心`).then((res) => {
+      if (res && res.boosted) {
+        atkF.atkBoost = Math.max(atkF.atkBoost || 1, 1.5);
+        showOverheadItemBadge(atkNum, '⚡ 知識超負荷 1.5×!');
+      }
+      executeMove(moveIndex, true);
+    });
+    return;
+  }
   const moveTypeKey = move.customType || atkP.type;
   const moveVfxType = move.vfxType || moveTypeKey;
 
@@ -1554,9 +1591,11 @@ function executeMove(moveIndex) {
       if (atkP.archetype === 'legendary') state.scores.legendaryWins = (state.scores.legendaryWins || 0) + 1;
       recordAceUsage(1, getPokemon(state.fighters[1].id));
       recordAceUsage(2, getPokemon(state.fighters[2].id));
-      // Award Bond XP for battling (+4) and winning (+10)!
+      // Award Bond XP for battling (+4) and winning (+10) + v5.0 Gym Coins (+45)!
       addBondXp(saveData, atkP.dexId, 10);
       addBondXp(saveData, defP.dexId, 4);
+      awardGymCoins(saveData, 45, '對戰勝利獎勵', { syncSave, silent: true });
+      playPokemonCry(atkP.dexId);
       checkAndAwardBadges();
       renderBattle();
       playSound('win');
@@ -3136,16 +3175,50 @@ function triggerImportSave() {
 
 // ==================== TAB & COMMAND DECK NAVIGATION ====================
 function switchTab(tab) {
-  state.activeTab = tab;
-  const map = { battle: 'viewBattle', dex: 'viewDex', typeAll: 'viewTypeAll', classify: 'viewClassify' };
-  const btnMap = { battle: 'tabBattle', dex: 'tabDex', typeAll: 'tabTypeAll', classify: 'tabClassify' };
-  Object.entries(map).forEach(([k, id]) => document.getElementById(id).classList.toggle('hidden', k !== tab));
-  Object.entries(btnMap).forEach(([k, id]) => document.getElementById(id).classList.toggle('is-active', k === tab));
+  const normalized = tab === 'classify' ? 'honors' : tab;
+  state.activeTab = normalized;
+  const map = {
+    battle: 'viewBattle',
+    playground: 'viewPlayground',
+    dex: 'viewDex',
+    typeAll: 'viewTypeAll',
+    honors: 'viewHonors'
+  };
+  const btnMap = {
+    battle: 'tabBattle',
+    playground: 'tabPlayground',
+    dex: 'tabDex',
+    typeAll: 'tabTypeAll',
+    honors: 'tabHonors'
+  };
+  Object.entries(map).forEach(([k, id]) => document.getElementById(id)?.classList.toggle('hidden', k !== normalized));
+  Object.entries(btnMap).forEach(([k, id]) => document.getElementById(id)?.classList.toggle('is-active', k === normalized));
 
-  if (tab === 'battle') renderBattle();
-  else if (tab === 'dex') renderDex();
-  else if (tab === 'typeAll') { setMoveLookupMode(state.moveLookupMode); }
-  else renderClassifyGrid();
+  if (normalized === 'battle') renderBattle();
+  else if (normalized === 'playground') playgroundCtrl?.renderHub();
+  else if (normalized === 'dex') renderDex();
+  else if (normalized === 'typeAll') { setMoveLookupMode(state.moveLookupMode); }
+  else {
+    rewardsCtrl?.renderRewardsVault();
+    refreshOfflinePackUi();
+    renderClassifyGrid();
+  }
+}
+
+async function refreshOfflinePackUi() {
+  const badge = document.getElementById('offlineStatsBadge');
+  const txt = document.getElementById('offlineProgressText');
+  const fill = document.getElementById('offlineProgressFill');
+  if (!badge || !txt) return;
+  const stats = await getOfflinePackStats();
+  const pct = stats.totalTargetFiles ? Math.min(100, Math.round((stats.cachedFiles / stats.totalTargetFiles) * 100)) : 0;
+  badge.textContent = stats.cachedFiles > 0 ? `已快取 ${stats.cachedFiles} 檔 (${stats.estimatedMb} MB)` : '未下載';
+  if (!isOfflineDownloadRunning()) {
+    if (fill) fill.style.width = `${pct}%`;
+    txt.textContent = stats.cachedFiles > 0
+      ? `✅ 離線資源包已就緒（已快取 ${stats.cachedFiles} / ${stats.totalTargetFiles} 個精靈圖檔與叫聲，已用約 ${stats.estimatedMb} MB）`
+      : `✈️ 尚未預載離線包（可一鍵背景快取 ${stats.totalTargetFiles} 個精靈動態圖與叫聲）`;
+  }
 }
 
 function switchCmdTab(which) {
@@ -3174,10 +3247,14 @@ function initApp() {
   updateDeviceModeSubtitle();
   window.addEventListener('resize', updateDeviceModeSubtitle);
 
-  document.getElementById('tabBattle').addEventListener('click', () => { playSound('click'); switchTab('battle'); });
-  document.getElementById('tabDex').addEventListener('click', () => { playSound('click'); switchTab('dex'); });
-  document.getElementById('tabTypeAll').addEventListener('click', () => { playSound('click'); switchTab('typeAll'); });
-  document.getElementById('tabClassify').addEventListener('click', () => { playSound('click'); switchTab('classify'); });
+  document.getElementById('tabBattle')?.addEventListener('click', () => { playSound('switch_nav'); switchTab('battle'); });
+  document.getElementById('tabPlayground')?.addEventListener('click', () => { playSound('switch_nav'); switchTab('playground'); });
+  document.getElementById('tabDex')?.addEventListener('click', () => { playSound('switch_nav'); switchTab('dex'); });
+  document.getElementById('tabTypeAll')?.addEventListener('click', () => { playSound('switch_nav'); switchTab('typeAll'); });
+  document.getElementById('tabHonors')?.addEventListener('click', () => { playSound('switch_nav'); switchTab('honors'); });
+  document.getElementById('btnCoinHudJump')?.addEventListener('click', () => { playSound('switch_ok'); switchTab('honors'); });
+  document.getElementById('btnPgGoRewards')?.addEventListener('click', () => { playSound('switch_ok'); switchTab('honors'); });
+  document.getElementById('btnQuickOfflinePack')?.addEventListener('click', () => { playSound('switch_ok'); switchTab('honors'); });
 
   document.getElementById('btnThemeToggle').addEventListener('click', () => {
     const order = ['dark', 'light', 'system'];
@@ -3589,6 +3666,106 @@ function initApp() {
     showToast
   });
   gistCtrl.wireEvents();
+
+  // v5.0 Economy, Rewards Vault, Offline Pack Preloader & 6-Mode Playground Hub
+  ensureEconomyState(saveData);
+  updateCoinHudBadges(saveData);
+
+  rewardsCtrl = createRewardsVaultController({
+    saveData,
+    syncSave,
+    showToast
+  });
+  rewardsCtrl.wireEvents();
+
+  playgroundCtrl = createPlaygroundHubController({
+    saveData,
+    syncSave,
+    showToast,
+    getPokemon,
+    getAllCatalog: () => state.dexCatalog || [],
+    promptParentPin: (title, cb) => rewardsCtrl.promptParentPin(title, cb)
+  });
+  playgroundCtrl.wireEvents();
+
+  // Official Cry on Dex Detail art tap & Battle Fighter avatar tap!
+  document.addEventListener('click', (e) => {
+    const dexArt = e.target.closest?.('#dexDetailArtWrap');
+    if (dexArt && state.selectedDexId) {
+      playPokemonCry(state.selectedDexId);
+    }
+    const av1 = e.target.closest?.('#avatarP1');
+    if (av1 && state.fighters[1]) {
+      playPokemonCry(getPokemon(state.fighters[1].id).dexId);
+    }
+    const av2 = e.target.closest?.('#avatarP2');
+    if (av2 && state.fighters[2]) {
+      playPokemonCry(getPokemon(state.fighters[2].id).dexId);
+    }
+  });
+
+  // Wire Offline Preloader buttons
+  document.getElementById('btnStartOfflinePreload')?.addEventListener('click', async () => {
+    const btn = document.getElementById('btnStartOfflinePreload');
+    const fill = document.getElementById('offlineProgressFill');
+    const txt = document.getElementById('offlineProgressText');
+    if (isOfflineDownloadRunning()) {
+      cancelOfflineDownload();
+      btn.textContent = '📥 一鍵預載離線包 (155+ 精靈)';
+      showToast('⏸️ 已暫停離線包下載');
+      return;
+    }
+    playSound('switch_ok');
+    btn.textContent = '⏸️ 背景下載中（點擊暫停）';
+    const res = await startOfflinePreload({
+      onProgress: ({ completed, total, percent }) => {
+        if (fill) fill.style.width = `${percent}%`;
+        if (txt) txt.textContent = `📥 正在背景預載離線資源：${completed} / ${total} (${percent}%) — 可繼續遊玩不受影響！`;
+      }
+    });
+    btn.textContent = '📥 一鍵預載離線包 (155+ 精靈)';
+    if (res.ok) {
+      playSound('win');
+      showToast(`✈️ 離線包預載完成！新下載 ${res.downloaded} 檔，搭飛機高鐵零破圖！`);
+    }
+    refreshOfflinePackUi();
+  });
+
+  document.getElementById('btnClearOfflinePack')?.addEventListener('click', async () => {
+    await clearOfflinePack();
+    playSound('click');
+    showToast('🗑️ 已清空離線資源包快取空間');
+    refreshOfflinePackUi();
+  });
+
+  // Switch 2 Keyboard / Gamepad D-Pad Tab Navigation (Left/Right when nav focused)
+  document.querySelector('.nav-tabs')?.addEventListener('keydown', (e) => {
+    const tabs = ['battle', 'playground', 'dex', 'typeAll', 'honors'];
+    const cur = tabs.indexOf(state.activeTab);
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      const next = tabs[(cur + 1) % tabs.length];
+      playSound('switch_nav');
+      switchTab(next);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const prev = tabs[(cur - 1 + tabs.length) % tabs.length];
+      playSound('switch_nav');
+      switchTab(prev);
+    }
+  });
+
+  // Forward native Android voice result to Quiz if Quiz requested it
+  const origNativeVoice = window.onNativeVoiceResult;
+  window.onNativeVoiceResult = (spoken) => {
+    if (typeof window.__pokeQuizVoiceCallback === 'function') {
+      const cb = window.__pokeQuizVoiceCallback;
+      window.__pokeQuizVoiceCallback = null;
+      cb(spoken);
+      return;
+    }
+    if (typeof origNativeVoice === 'function') origNativeVoice(spoken);
+  };
 
   const updateSpriteToggleButtons = () => {
     const mBtn = document.getElementById('btnSpriteModeToggle');

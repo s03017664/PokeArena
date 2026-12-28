@@ -221,18 +221,93 @@ export function playSound(kind, moveType = null) {
       osc.start(now + idx * 0.065);
       osc.stop(now + idx * 0.065 + 0.34);
     });
-  } else if (kind === 'click') {
+  } else if (kind === 'click' || kind === 'switch_nav') {
+    // Crisp Nintendo Switch 2 Joy-Con hover / tab click!
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(560, now);
-    osc.frequency.exponentialRampToValueAtTime(780, now + 0.05);
+    osc.frequency.setValueAtTime(kind === 'switch_nav' ? 740 : 620, now);
+    osc.frequency.exponentialRampToValueAtTime(kind === 'switch_nav' ? 1120 : 920, now + 0.045);
     gain.gain.setValueAtTime(0.11 * vol, now);
-    gain.gain.exponentialRampToValueAtTime(0.005, now + 0.06);
+    gain.gain.exponentialRampToValueAtTime(0.004, now + 0.055);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.065);
+    osc.stop(now + 0.06);
+  } else if (kind === 'switch_ok') {
+    // Signature Switch 2 double-snap confirm chime
+    [880, 1318.51].forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, now + i * 0.045);
+      gain.gain.setValueAtTime(0.14 * vol, now + i * 0.045);
+      gain.gain.exponentialRampToValueAtTime(0.004, now + i * 0.045 + 0.09);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.045);
+      osc.stop(now + i * 0.045 + 0.095);
+    });
+  } else if (kind === 'coin') {
+    [987.77, 1318.51].forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, now + i * 0.075);
+      gain.gain.setValueAtTime(0.16 * vol, now + i * 0.075);
+      gain.gain.exponentialRampToValueAtTime(0.004, now + i * 0.075 + 0.22);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.075);
+      osc.stop(now + i * 0.075 + 0.24);
+    });
+  } else if (kind === 'tear') {
+    // Tactile paper/foil pack rip noise burst
+    const bufSize = Math.floor(ctx.sampleRate * 0.22);
+    const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1800, now);
+    bp.frequency.exponentialRampToValueAtTime(4200, now + 0.2);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.24 * vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.005, now + 0.22);
+    noise.connect(bp);
+    bp.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start(now);
+  } else if (kind === 'pokeball') {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(320, now);
+    osc.frequency.exponentialRampToValueAtTime(520, now + 0.09);
+    osc.frequency.exponentialRampToValueAtTime(260, now + 0.18);
+    gain.gain.setValueAtTime(0.18 * vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.005, now + 0.2);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.21);
+  } else if (kind === 'dice') {
+    [420, 580, 490, 720].forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, now + i * 0.04);
+      gain.gain.setValueAtTime(0.13 * vol, now + i * 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.004, now + i * 0.04 + 0.05);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.04);
+      osc.stop(now + i * 0.04 + 0.055);
+    });
   }
 }
 

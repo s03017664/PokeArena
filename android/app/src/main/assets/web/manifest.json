@@ -1,8 +1,8 @@
 {
   "id": "com.ngpaklam.pokearena",
-  "name": "PokeArena 寶可夢親子對戰 v4.0",
-  "short_name": "PokeArena v4.0",
-  "description": "主機遊戲級寶可夢親子對戰平台 v4.0 — 3D 動態精靈、免安裝 QR 一掃即打、2v2 父子協力討伐、肉鴿無盡塔、持有道具、親密度與小博士戰報。",
+  "name": "PokeArena 寶可夢親子對戰 v5.0",
+  "short_name": "PokeArena v5.0",
+  "description": "Nintendo Switch 2 主機級寶可夢親子對戰與遊樂場 v5.0 — 全世代原版叫聲、離線一鍵預載、親子獎勵券、我是誰搶答、AR捉精靈合照、撕卡包換卡、露營料理、親子大富翁與知識蓄力！",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

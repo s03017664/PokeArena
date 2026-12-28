@@ -6,10 +6,11 @@
   <meta name="theme-color" content="#e11d48" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PokeArena 寶可夢親子對戰 v4.0</title>
+  <title>PokeArena 寶可夢親子對戰 v5.0</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
   <link rel="stylesheet" href="./styles/game.css" />
+  <link rel="stylesheet" href="./styles/switch2.css" />
 </head>
 <body>
   <!-- ==================== CONSOLE GAME TOP BAR ==================== -->
@@ -23,13 +24,16 @@
           <div class="brand-title-wrap">
             <h1 class="brand-title">
               <span>PokeArena 寶可夢親子對戰</span>
-              <span class="version-pill">v4.0</span>
+              <span class="version-pill">v5.0</span>
             </h1>
-            <p class="brand-sub" id="deviceModeSub">爸爸 vs 仔仔 · 主機級對戰舞台</p>
+            <p class="brand-sub" id="deviceModeSub">Nintendo Switch 2 主機級親子競技場＋6 大寶可夢遊樂場</p>
           </div>
         </div>
 
         <div class="header-actions">
+          <button id="btnCoinHudJump" type="button" class="coin-hud-pill" title="查看道館金幣與親子獎勵屋">
+            <span>🪙</span><span data-gym-coins-display>250</span>
+          </button>
           <button id="btnVoiceSearch" type="button" class="hud-pill-btn voice-cta" title="香港廣東話語音搵寶可夢">
             <span>🎤</span><span>語音搵</span>
           </button>
@@ -48,18 +52,21 @@
         </div>
       </div>
 
-      <nav class="nav-tabs" aria-label="主選單">
+      <nav class="nav-tabs" aria-label="Switch 2 主選單">
         <button id="tabBattle" type="button" class="nav-tab-btn is-active">
-          <span>⚔️</span><span>對戰舞台</span>
+          <span>⚔️</span><span>對戰競技場</span>
+        </button>
+        <button id="tabPlayground" type="button" class="nav-tab-btn">
+          <span>🎡</span><span>寶可夢遊樂場</span>
         </button>
         <button id="tabDex" type="button" class="nav-tab-btn">
           <span>📖</span><span>全世代圖鑑</span>
         </button>
         <button id="tabTypeAll" type="button" class="nav-tab-btn">
-          <span>📚</span><span>招式速查</span>
+          <span>⚡</span><span>招式速查</span>
         </button>
-        <button id="tabClassify" type="button" class="nav-tab-btn">
-          <span>🗂️</span><span>隊伍分類</span>
+        <button id="tabHonors" type="button" class="nav-tab-btn">
+          <span>🏆</span><span>榮譽與獎勵</span>
         </button>
       </nav>
     </div>
@@ -249,7 +256,7 @@
 
               <!-- Live Action Ticker -->
               <div id="lastActionBanner" class="action-ticker">
-                歡迎來到 PokeArena v4.0！支援 3D 動態精靈、免安裝 QR 一掃即打、2v2 協力討伐、無盡對戰塔與小博士戰報！
+                歡迎來到 PokeArena v5.0！Switch 2 主機級介面、全世代原版叫聲、一鍵離線預載、親子獎勵券與 6 大寶可夢遊樂場全面啟航！
               </div>
             </div>
           </div>
@@ -379,9 +386,10 @@
               </div>
             </div>
 
-            <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;">
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;">
               <button id="btnRandomMatch" type="button" class="hud-pill-btn" style="justify-content:center;font-size:11px;">🎲 隨機</button>
               <button id="btnToggleLog" type="button" class="hud-pill-btn" style="justify-content:center;font-size:11px;">📜 戰報</button>
+              <button id="btnQuickOfflinePack" type="button" class="hud-pill-btn active-gold" style="justify-content:center;font-size:11px;">📥 離線預載</button>
               <button id="btnExportSave" type="button" class="hud-pill-btn" style="justify-content:center;font-size:11px;">💾 匯出</button>
               <button id="btnImportSave" type="button" class="hud-pill-btn" style="justify-content:center;font-size:11px;">📂 匯入</button>
               <button id="btnOpenGistSync" type="button" class="hud-pill-btn" style="justify-content:center;font-size:11px;border-color:#38bdf8;color:#7dd3fc;">☁️ 雲端</button>
@@ -420,7 +428,24 @@
       </aside>
     </section>
 
-    <!-- ==================== 2. FULL POKEDEX VIEW (MASTER-DETAIL ON FOLD 7 / DESKTOP) ==================== -->
+    <!-- ==================== 2. PLAYGROUND HUB VIEW (🎡 6 大寶可夢遊樂場) ==================== -->
+    <section id="viewPlayground" class="view-section hidden">
+      <div class="sw2-hero-banner">
+        <div>
+          <div class="sw2-kicker">NINTENDO SWITCH 2 · PARENT-KID ARCADE</div>
+          <h2 style="margin:3px 0 4px;font-size:21px;font-weight:900;">🎡 寶可夢親子遊樂場（6 大全新模式）</h2>
+          <p class="sw2-muted">搶答剪影＋原版叫聲、AR 實景捉精靈合照、手指撕卡包換閃卡、露營煮咖哩、18 屬性大富翁與知識蓄力溫習！</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="sw2-coin-big">🪙 <strong data-gym-coins-display>250</strong></span>
+          <button id="btnPgGoRewards" type="button" class="sw2-btn-gold">🎟️ 去獎勵屋換獎品</button>
+        </div>
+      </div>
+
+      <div id="playgroundTilesGrid" class="sw2-playground-grid"></div>
+    </section>
+
+    <!-- ==================== 3. FULL POKEDEX VIEW (MASTER-DETAIL ON FOLD 7 / DESKTOP) ==================== -->
     <section id="viewDex" class="view-section hidden">
       <div class="master-detail-layout">
         <div style="display:flex;flex-direction:column;gap:10px;">
@@ -535,39 +560,69 @@
       </div>
     </section>
 
-    <!-- ==================== 4. TEAMS & CLASSIFIER VIEW ==================== -->
-    <section id="viewClassify" class="view-section hidden" style="display:flex;flex-direction:column;gap:10px;">
-      <div class="glass-panel" style="display:flex;flex-direction:column;gap:9px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <div>
-            <h2 style="margin:0;font-size:15px;font-weight:900;">🗂️ 爸爸隊 / 仔仔隊 與 分類收藏</h2>
-            <p style="margin:3px 0 0;font-size:11px;color:var(--text-muted);">跨平台共用 JSON 存檔，一鍵收藏常用王牌精靈</p>
+    <!-- ==================== 5. HONORS, REWARDS VAULT, OFFLINE PACK & TEAMS VIEW (🏆 榮譽與獎勵) ==================== -->
+    <section id="viewHonors" class="view-section hidden">
+      <div class="sw2-honors-grid">
+        <!-- Left Column: Parent-Kid Real-World Rewards House + Offline Preloader -->
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div id="rewardsVaultRoot" class="glass-panel" style="padding:16px;"></div>
+
+          <!-- Offline Resource Pack One-Click Preloader -->
+          <div class="glass-panel" style="padding:16px;display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div>
+                <div class="sw2-kicker">OFFLINE FLIGHT / HSR MODE</div>
+                <h3 class="sw2-section-title">✈️ 離線資源包「一鍵預載」</h3>
+                <p class="sw2-muted">背景快取 155+ 隻熱門／御三家／神獸動態 GIF、官方高清圖與原版叫聲，搭飛機高鐵零破圖照常玩！</p>
+              </div>
+              <span id="offlineStatsBadge" class="version-pill">未下載</span>
+            </div>
+            <div class="offline-progress-track">
+              <div id="offlineProgressFill" class="offline-progress-fill"></div>
+            </div>
+            <div id="offlineProgressText" style="font-size:11.5px;color:var(--text-secondary);font-weight:800;">準備就緒 · 檢查本機離線空間中...</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="btnStartOfflinePreload" type="button" class="sw2-btn-primary" style="flex:1;">📥 一鍵預載離線包 (155+ 精靈)</button>
+              <button id="btnClearOfflinePack" type="button" class="hud-pill-btn" style="border-color:rgba(244,63,94,0.55);color:#fda4af;">🗑️ 釋放空間</button>
+            </div>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button id="btnShareTeamQr" type="button" class="hud-pill-btn active-gold">📲 隊伍 QR 分享</button>
-            <button id="btnScanTeamQr" type="button" class="hud-pill-btn" style="border-color:#38bdf8;">📷 掃碼匯入隊伍</button>
-            <button id="btnClsExport" type="button" class="hud-pill-btn">💾 備份 JSON</button>
-            <button id="btnClsImport" type="button" class="hud-pill-btn">📂 還原 JSON</button>
+        </div>
+
+        <!-- Right Column: Dad / Kid Saved Teams & Classifier (Preserved from v4.0) -->
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="glass-panel" style="padding:14px;display:flex;flex-direction:column;gap:9px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div>
+                <h2 style="margin:0;font-size:15px;font-weight:900;">🗂️ 爸爸隊 / 仔仔隊 與 分類收藏</h2>
+                <p style="margin:3px 0 0;font-size:11px;color:var(--text-muted);">跨平台共用 JSON 存檔，一鍵收藏常用王牌精靈</p>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button id="btnShareTeamQr" type="button" class="hud-pill-btn active-gold">📲 隊伍 QR 分享</button>
+                <button id="btnScanTeamQr" type="button" class="hud-pill-btn" style="border-color:#38bdf8;">📷 掃碼匯入隊伍</button>
+                <button id="btnClsExport" type="button" class="hud-pill-btn">💾 備份 JSON</button>
+                <button id="btnClsImport" type="button" class="hud-pill-btn">📂 還原 JSON</button>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
+              <button type="button" data-clsmode="dad" class="filter-pill cls-mode-btn is-active" style="text-align:center;">💙 爸爸隊 (<span id="dadTeamCount">0</span>)</button>
+              <button type="button" data-clsmode="kid" class="filter-pill cls-mode-btn" style="text-align:center;">❤️ 仔仔隊 (<span id="kidTeamCount">0</span>)</button>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
+              <button id="btnLoadDadTeamBattle" type="button" class="hud-pill-btn" style="justify-content:center;border-color:#38bdf8;">⚔️ 一鍵載入爸爸隊出戰</button>
+              <button id="btnLoadKidTeamBattle" type="button" class="hud-pill-btn" style="justify-content:center;border-color:#fb7185;">⚔️ 一鍵載入仔仔隊出戰</button>
+            </div>
+
+            <div class="search-input-wrap">
+              <input id="classifySearchInput" type="text" class="game-input" placeholder="喺精靈池快速搵精靈加入爸爸隊 / 仔仔隊..." />
+              <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.65;">🔍</span>
+            </div>
           </div>
-        </div>
 
-        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
-          <button type="button" data-clsmode="dad" class="filter-pill cls-mode-btn is-active" style="text-align:center;">💙 爸爸隊 (<span id="dadTeamCount">0</span>)</button>
-          <button type="button" data-clsmode="kid" class="filter-pill cls-mode-btn" style="text-align:center;">❤️ 仔仔隊 (<span id="kidTeamCount">0</span>)</button>
-        </div>
-
-        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
-          <button id="btnLoadDadTeamBattle" type="button" class="hud-pill-btn" style="justify-content:center;border-color:#38bdf8;">⚔️ 一鍵載入爸爸隊出戰</button>
-          <button id="btnLoadKidTeamBattle" type="button" class="hud-pill-btn" style="justify-content:center;border-color:#fb7185;">⚔️ 一鍵載入仔仔隊出戰</button>
-        </div>
-
-        <div class="search-input-wrap">
-          <input id="classifySearchInput" type="text" class="game-input" placeholder="喺精靈池快速搵精靈加入爸爸隊 / 仔仔隊..." />
-          <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.65;">🔍</span>
+          <div id="classifyGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:9px;"></div>
         </div>
       </div>
-
-      <div id="classifyGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:9px;"></div>
     </section>
   </main>
 
@@ -1063,6 +1118,73 @@
           🔍 或者自由搜尋 1,025+ 隻精靈自訂隊伍
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== v5.0 PLAYGROUND STAGE MODAL ==================== -->
+  <div id="playgroundModal" class="modal-backdrop hidden">
+    <div class="modal-sheet" style="max-width:760px;">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <h3 id="playgroundModalTitle" style="margin:0;font-size:16px;font-weight:900;">🎡 寶可夢遊樂場</h3>
+          <p id="playgroundModalSub" style="margin:2px 0 0;font-size:11px;color:var(--text-muted);"></p>
+        </div>
+        <button id="btnClosePlaygroundModal" type="button" class="hud-icon-btn">✕</button>
+      </div>
+      <div id="playgroundModalBody" style="padding:14px;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- ==================== v5.0 PARENT 4-DIGIT PIN MODAL ==================== -->
+  <div id="pinVerifyModal" class="modal-backdrop hidden" style="z-index:120;">
+    <div class="modal-sheet" style="max-width:360px;padding:18px;text-align:center;gap:10px;">
+      <div style="font-size:34px;">🔐</div>
+      <h3 id="pinModalTitle" style="margin:0;font-size:16px;font-weight:900;">爸爸 PIN 碼驗證</h3>
+      <p style="margin:0;font-size:11.5px;color:var(--text-muted);">請輸入 4 位數爸爸 PIN 碼（預設：1234）</p>
+      <input id="pinModalInput" type="password" inputmode="numeric" maxlength="4" class="game-input" style="text-align:center;font-size:22px;letter-spacing:0.35em;padding:10px;" placeholder="••••" />
+      <div id="pinModalError" style="font-size:12px;font-weight:800;color:#fb7185;min-height:16px;"></div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+        <button id="btnPinCancel" type="button" class="hud-pill-btn" style="justify-content:center;padding:10px;">取消</button>
+        <button id="btnPinConfirm" type="button" class="sw2-btn-primary">確認解鎖</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== v5.0 PHYSICAL TICKET TEAR & STAMP MODAL ==================== -->
+  <div id="ticketTearModal" class="modal-backdrop hidden" style="z-index:130;">
+    <div class="modal-sheet" style="max-width:420px;padding:20px;text-align:center;gap:12px;">
+      <div class="sw2-kicker">REWARD REDEEMED</div>
+      <h3 style="margin:0;font-size:18px;font-weight:900;color:#fde047;">🎉 親子獎勵券已撕票核銷！</h3>
+      <div class="tear-ticket-stage">
+        <div id="tearTicketCard" class="tear-ticket-card">
+          <div class="tear-ticket-main">
+            <div style="font-size:28px;" id="tearTicketIcon">🍦</div>
+            <div id="tearTicketTitle" style="font-size:16px;font-weight:900;margin-top:4px;">週末揀雪糕味</div>
+            <div id="tearTicketDesc" style="font-size:11.5px;opacity:.85;margin-top:2px;"></div>
+            <div id="tearTicketMeta" style="font-size:10px;opacity:.75;margin-top:8px;"></div>
+          </div>
+          <div class="tear-ticket-stub">
+            <span>✂️</span>
+            <span>存根</span>
+          </div>
+          <div class="tear-stamp">已核銷</div>
+        </div>
+      </div>
+      <button id="btnCloseTicketTear" type="button" class="sw2-btn-gold" style="width:100%;padding:12px;">太好啦！收好門票</button>
+    </div>
+  </div>
+
+  <!-- ==================== v5.0 KNOWLEDGE CHARGE POPUP MODAL ==================== -->
+  <div id="knowledgeChargeModal" class="modal-backdrop hidden" style="z-index:125;">
+    <div class="modal-sheet" style="max-width:460px;padding:18px;display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span id="kcCategoryBadge" class="version-pill">🧠 知識蓄力</span>
+        <button id="btnKcSkip" type="button" class="stage-mini-btn">略過正常出招</button>
+      </div>
+      <div id="kcContextLabel" style="font-size:12px;font-weight:900;color:#fde047;">⚡ 答啱觸發知識超負荷蓄力！</div>
+      <div id="kcQuestionText" style="font-size:16px;font-weight:900;padding:12px;border-radius:14px;background:var(--surface-inset);"></div>
+      <div id="kcOptionsGrid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;"></div>
+      <div id="kcFeedbackText" style="font-size:12.5px;font-weight:900;text-align:center;min-height:18px;"></div>
     </div>
   </div>
 

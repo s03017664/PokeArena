@@ -1,9 +1,11 @@
-const CACHE_NAME = 'pokearena-v4.0-core-v4';
+const CACHE_NAME = 'pokearena-v5.0-core-v5';
+const OFFLINE_PACK_CACHE = 'pokearena-offline-v5';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './styles/game.css',
+  './styles/switch2.css',
   './js/storage.js',
   './js/dexCache.js',
   './js/battleEngine.js',
@@ -20,6 +22,16 @@ const CORE_ASSETS = [
   './js/battleTowerController.js',
   './js/matchRecapController.js',
   './js/gistSync.js',
+  './js/pokemonCry.js',
+  './js/offlinePack.js',
+  './js/rewardsVault.js',
+  './js/playgroundQuiz.js',
+  './js/playgroundAr.js',
+  './js/playgroundTcg.js',
+  './js/playgroundCamp.js',
+  './js/playgroundMonopoly.js',
+  './js/playgroundStudy.js',
+  './js/playgroundHub.js',
   './js/scenes.js',
   './js/vfx.js',
   './js/audio.js',
@@ -39,7 +51,11 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(
+        keys
+          .filter((k) => k !== CACHE_NAME && k !== OFFLINE_PACK_CACHE && k !== 'pokearena-art-v2')
+          .map((k) => caches.delete(k))
+      )
     ).then(() => self.clients.claim())
   );
 });
@@ -54,24 +70,28 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first for Pokemon official artwork CDN images (offline resilience)
+  // Cache-first for Pokemon official artwork, animated sprites & official cries CDN (offline resilience)
   if (
     url.hostname.includes('assets.pokemon.com') ||
     url.hostname.includes('jsdelivr.net') ||
     url.hostname.includes('githubusercontent.com')
   ) {
     event.respondWith(
-      caches.open('pokearena-art-v2').then(async (cache) => {
-        const cached = await cache.match(req);
+      (async () => {
+        const offlineCache = await caches.open(OFFLINE_PACK_CACHE);
+        const preloaded = await offlineCache.match(req);
+        if (preloaded) return preloaded;
+        const artCache = await caches.open('pokearena-art-v2');
+        const cached = await artCache.match(req);
         if (cached) return cached;
         try {
           const resp = await fetch(req);
-          if (resp && resp.ok) cache.put(req, resp.clone());
+          if (resp && resp.ok) artCache.put(req, resp.clone());
           return resp;
         } catch (err) {
           return cached || Response.error();
         }
-      })
+      })()
     );
     return;
   }

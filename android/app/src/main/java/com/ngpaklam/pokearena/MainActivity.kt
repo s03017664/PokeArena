@@ -1,10 +1,13 @@
 package com.ngpaklam.pokearena
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import android.speech.RecognizerIntent
+import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -12,6 +15,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -60,8 +64,24 @@ class MainActivity : ComponentActivity() {
     private lateinit var nativeBridge: PokeArenaBridge
     private lateinit var lanDuelManager: LanDuelManager
     private var pendingExportJson: String? = null
+    private var pendingWebPermissionRequest: PermissionRequest? = null
     private var isEngineReady by mutableStateOf(false)
     private var isDarkTheme by mutableStateOf(true)
+
+    private val cameraAudioPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        val req = pendingWebPermissionRequest
+        pendingWebPermissionRequest = null
+        if (req != null) {
+            val grantedAny = grants.values.any { it }
+            if (grantedAny) {
+                try { req.grant(req.resources) } catch (_: Exception) {}
+            } else {
+                try { req.deny() } catch (_: Exception) {}
+            }
+        }
+    }
 
     private val voiceLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -268,7 +288,29 @@ class MainActivity : ComponentActivity() {
 
             addJavascriptInterface(nativeBridge, "PokeArenaNative")
 
-            webChromeClient = WebChromeClient()
+            webChromeClient = object : WebChromeClient() {
+                override fun onPermissionRequest(request: PermissionRequest) {
+                    runOnUiThread {
+                        val needed = mutableListOf<String>()
+                        if (request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE) &&
+                            ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED
+                        ) {
+                            needed.add(Manifest.permission.CAMERA)
+                        }
+                        if (request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE) &&
+                            ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
+                        ) {
+                            needed.add(Manifest.permission.RECORD_AUDIO)
+                        }
+                        if (needed.isEmpty()) {
+                            try { request.grant(request.resources) } catch (_: Exception) {}
+                        } else {
+                            pendingWebPermissionRequest = request
+                            cameraAudioPermissionLauncher.launch(needed.toTypedArray())
+                        }
+                    }
+                }
+            }
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(
                     view: WebView,
