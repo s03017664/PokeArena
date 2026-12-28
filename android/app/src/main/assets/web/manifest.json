@@ -1,0 +1,34 @@
+{
+  "id": "com.ngpaklam.pokearena",
+  "name": "PokeArena 寶可夢親子對戰 v4.0",
+  "short_name": "PokeArena v4.0",
+  "description": "主機遊戲級寶可夢親子對戰平台 v4.0 — 3D 動態精靈、免安裝 QR 一掃即打、2v2 父子協力討伐、肉鴿無盡塔、持有道具、親密度與小博士戰報。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090d1a",
+  "theme_color": "#e11d48",
+  "lang": "zh-HK",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+name: Build & Release PokeArena APK
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release Tag (e.g. v4.0)"
+        required: false
+        default: "v4.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-signed-apk:
+    name: Build Signed Release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sync web PWA engine into Android assets
+        run: |
+          rm -rf android/app/src/main/assets/web
+          mkdir -p android/app/src/main/assets/web
+          cp -R web/. android/app/src/main/assets/web/
+
+      - name: Extract app versionName from Gradle
+        id: version
+        run: |
+          VERSION_NAME=$(grep -E 'versionName\s*=\s*"[^"]+"' android/app/build.gradle.kts | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')
+          TAG_NAME="${GITHUB_REF_NAME}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG_NAME="${{ github.event.inputs.release_tag }}"
+            if [ -z "$TAG_NAME" ]; then
+              TAG_NAME="v${VERSION_NAME}"
+            fi
+          fi
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "apk_filename=PokeArena-v${VERSION_NAME}.apk" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Decode Release Keystore from GitHub Secrets
+        id: keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Missing required signing secrets (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD)."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > "${GITHUB_WORKSPACE}/android/app/release.keystore"
+          echo "keystore_path=${GITHUB_WORKSPACE}/android/app/release.keystore" >> "$GITHUB_OUTPUT"
+
+      - name: Build Signed Release APK
+        working-directory: android
+        env:
+          KEYSTORE_PATH: ${{ steps.keystore.outputs.keystore_path }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Prepare & Verify Signed APK
+        run: |
+          mkdir -p dist
+          BUILT_APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          if [ -z "$BUILT_APK" ]; then
+            echo "::error::No release APK found!"
+            exit 1
+          fi
+          TARGET_APK="dist/${{ steps.version.outputs.apk_filename }}"
+          cp "$BUILT_APK" "$TARGET_APK"
+
+          APKSIGNER=$(find "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools" -name "apksigner" | sort -V | tail -n 1)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --verbose "$TARGET_APK"
+          fi
+          ls -lh "$TARGET_APK"
+
+      - name: Clean up temporary keystore
+        if: always()
+        run: rm -f "${GITHUB_WORKSPACE}/android/app/release.keystore"
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PokeArena-v${{ steps.version.outputs.version_name }}-APK
+          path: dist/${{ steps.version.outputs.apk_filename }}
+          retention-days: 30
+
+      - name: Publish GitHub Release with Signed APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag_name }}
+          name: "PokeArena 寶可夢親子對戰 v${{ steps.version.outputs.version_name }}"
+          generate_release_notes: true
+          body: |
+            ## 🏆 PokeArena 寶可夢親子對戰 v${{ steps.version.outputs.version_name }}
+
+            - **Android 套件 ID**：`com.ngpaklam.pokearena`（已用固定 Keystore 簽署，可直接覆蓋舊版無痛更新，完整保留隊伍與戰績！）
+            - **直接下載安裝**：撳下方 Assets 入面嘅 **`${{ steps.version.outputs.apk_filename }}`** 即可安裝落手機。
+            - **核心亮點 (v4.0 終極動態與免安裝聯動大升級)**：
+              - 🎬 真·動態多格寶可夢 3D 精靈引擎（Showdown 雙 CDN 動態 GIF、正面／掌機背向切換、高清插畫切換與擬真彈性降級）
+              - 📱 免安裝 APK「即場 QR Code 一掃即打」（Android 內置本地 HTTP+WS 伺服器直連 iPhone/Android，附 4G/5G GitHub Pages WebRTC 備援、視角鏡像、3 秒快選隊、觀戰大銀幕）
+              - 🐲 2v2「父子聯手」協力討伐戰（6 大超巨型 BOSS、65%/30% 多階段破盾、危險預警、打氣與 100% 父子合體大絕）
+              - 🗼 肉鴿無盡對戰塔（隨機 3 流派租借隊＋持有道具、三選一強化卡、每 5 層神獸守門員、自動暫存續玩）
+              - 🎒 8 款經典持有道具 ＋ 💖 親密度養成（摸頭／餵果／Lv.3+ 熱血彩蛋＋公平競技開關）＋ 👶 小朋友屬性剋制提示燈
+              - 🎙️ 賽後「小博士戰報復盤」（MVP、最高單發、15 秒廣東話點評、屬性快問快答賺樹果）＋ ☁️ 選用 GitHub Gist 雲端同步
+          files: |
+            dist/${{ steps.version.outputs.apk_filename }}

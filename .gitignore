@@ -1,0 +1,17 @@
+# Android / Gradle
+android/.gradle/
+android/local.properties
+android/build/
+android/app/build/
+android/app/release.keystore
+*.keystore
+*.jks
+
+# Build output
+dist/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.idea/
+*.iml

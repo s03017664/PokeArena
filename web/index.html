@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#e11d48" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>PokeArena 寶可夢親子對戰 v4.0</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="stylesheet" href="./styles/game.css" />
+</head>
+<body>
+  <!-- ==================== CONSOLE GAME TOP BAR ==================== -->
+  <header class="game-header">
+    <div class="header-inner">
+      <div class="header-top-row">
+        <div class="brand-cluster">
+          <div class="brand-emblem">
+            <img src="./icons/icon.svg" alt="PokeArena v2.0" />
+          </div>
+          <div class="brand-title-wrap">
+            <h1 class="brand-title">
+              <span>PokeArena 寶可夢親子對戰</span>
+              <span class="version-pill">v4.0</span>
+            </h1>
+            <p class="brand-sub" id="deviceModeSub">爸爸 vs 仔仔 · 主機級對戰舞台</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button id="btnVoiceSearch" type="button" class="hud-pill-btn voice-cta" title="香港廣東話語音搵寶可夢">
+            <span>🎤</span><span>語音搵</span>
+          </button>
+          <button id="btnOpenBadges" type="button" class="hud-pill-btn" title="親子道館徽章與戰績牆">
+            <span>🏆</span><span>徽章牆</span>
+          </button>
+          <button id="btnOpenShinyAlbum" type="button" class="hud-pill-btn" style="border-color:rgba(250,204,21,0.65);color:#fef08a;" title="異色 Shiny 雷射閃卡收藏冊">
+            <span>✨</span><span>閃卡冊</span><span id="shinyAlbumCountBadge" style="font-size:10px;opacity:.9;">1/18</span>
+          </button>
+          <button id="btnFreeUlt" type="button" class="hud-pill-btn" title="切換儲氣制 / 無限絕招">
+            <span id="freeUltIcon">⚡</span><span id="freeUltText">儲氣制</span>
+          </button>
+          <button id="btnThemeToggle" type="button" class="hud-icon-btn" title="切換深色 / 淺色 / 跟隨系統主題">🌙</button>
+          <button id="btnBgmToggle" type="button" class="hud-icon-btn" title="背景音樂開關">🎵</button>
+          <button id="btnSound" type="button" class="hud-icon-btn" title="音效開關">🔊</button>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="主選單">
+        <button id="tabBattle" type="button" class="nav-tab-btn is-active">
+          <span>⚔️</span><span>對戰舞台</span>
+        </button>
+        <button id="tabDex" type="button" class="nav-tab-btn">
+          <span>📖</span><span>全世代圖鑑</span>
+        </button>
+        <button id="tabTypeAll" type="button" class="nav-tab-btn">
+          <span>📚</span><span>招式速查</span>
+        </button>
+        <button id="tabClassify" type="button" class="nav-tab-btn">
+          <span>🗂️</span><span>隊伍分類</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="app-main">
+    <!-- ==================== 1. BATTLE VIEW ==================== -->
+    <section id="viewBattle" class="view-section battle-workspace">
+      <div class="battle-primary-col">
+        <!-- UPPER HALF: CONSOLE DYNAMIC CANVAS ARENA -->
+        <div class="arena-shell">
+          <div id="arenaStage" class="arena-stage">
+            <!-- 60fps Dynamic 6-Scene Canvas Backdrop -->
+            <canvas id="arenaSceneCanvas" class="arena-canvas"></canvas>
+            <div class="arena-vignette"></div>
+
+            <!-- Weather, 60fps 18-Type Canvas Attack VFX, Anime Portrait Cut-in & Evolution Overlays -->
+            <div id="arenaWeatherLayer" style="position:absolute;inset:0;z-index:12;pointer-events:none;overflow:hidden;"></div>
+            <canvas id="arenaVfxCanvas" class="vfx-canvas"></canvas>
+            <div id="arenaVfxLayer" style="position:absolute;inset:0;z-index:30;pointer-events:none;overflow:hidden;"></div>
+            <div id="arenaCutinLayer" style="position:absolute;inset:0;z-index:42;pointer-events:none;overflow:hidden;"></div>
+            <div id="arenaEvoOverlay" class="arena-evo-overlay hidden">
+              <div class="evo-ring-anim" style="position:absolute;top:50%;left:50%;width:190px;height:190px;border-radius:50%;border:4px solid rgba(103,232,249,0.75);pointer-events:none;"></div>
+              <div class="evo-ring-anim" style="position:absolute;top:50%;left:50%;width:190px;height:190px;border-radius:50%;border:4px solid rgba(250,204,21,0.75);animation-delay:0.45s;pointer-events:none;"></div>
+              <div id="evoStageTitle" style="position:relative;z-index:2;font-size:14px;font-weight:900;color:#67e8f9;margin-bottom:8px;">✨ 咦？樣子出現變化！</div>
+              <div id="evoSpriteWrap" style="position:relative;z-index:2;width:144px;height:144px;display:flex;align-items:center;justify-content:center;"></div>
+              <div id="evoStageSub" style="position:relative;z-index:2;font-size:16px;font-weight:900;color:#ffffff;margin-top:8px;">進化中...</div>
+            </div>
+
+            <div class="arena-content-layer">
+              <!-- Top Status Row -->
+              <div class="arena-topbar">
+                <div class="turn-banner-pill">
+                  <span id="turnDot" class="turn-pulse-dot"></span>
+                  <span id="turnBannerText" class="turn-label">輪到 爸爸 (P1) 出招！</span>
+                  <span id="crisisBadge" class="crisis-badge hidden">🚨 危機加速</span>
+                </div>
+                <div class="arena-quick-actions">
+                  <span class="score-chip">
+                    <span class="p1-num">爸 <span id="scoreP1">0</span></span>
+                    <span style="opacity:.45">:</span>
+                    <span class="p2-num">仔 <span id="scoreP2">0</span></span>
+                  </span>
+                  <button id="btnRestartBattle" type="button" class="stage-mini-btn restart-btn" title="保留現有精靈由頭再打 (快捷鍵 R)">🔁 重打</button>
+                  <button id="btnBigArena" type="button" class="stage-mini-btn" title="放大舞台精靈">🔍</button>
+                  <button id="btnSwitchTurn" type="button" class="stage-mini-btn" title="切換出招方 (Space)">🔄</button>
+                </div>
+              </div>
+
+              <!-- Mode + Scene Picker + First-Turn Strip -->
+              <div class="arena-control-row">
+                <div class="control-group">
+                  <button id="btnOpenScenePicker" type="button" class="scene-badge-btn" title="切換 6 款動態對戰場景">
+                    <span id="currentSceneIcon">🏟️</span>
+                    <span id="currentSceneName">競技場</span>
+                    <span style="opacity:.75">▾</span>
+                  </button>
+                  <button id="btnMode1v1" type="button" class="stage-mini-btn is-active">⚔️ 1v1</button>
+                  <button id="btnMode3v3" type="button" class="stage-mini-btn">🏆 3v3</button>
+                  <button id="btnDuelOnline" type="button" class="stage-mini-btn" style="border-color:rgba(56,189,248,0.75);color:#7dd3fc;" title="免安裝 QR Code 雙機對戰（iPhone／Android 一掃即打）">📱 免安裝對戰</button>
+                  <button id="btnOpenDailyGym" type="button" class="stage-mini-btn" style="border-color:rgba(250,204,21,0.75);color:#fde047;" title="每日隨機 3 關道館館主挑戰賽">🏰 每日道館</button>
+                  <button id="btnOpenCoopRaid" type="button" class="stage-mini-btn" style="border-color:rgba(244,63,94,0.8);color:#fda4af;" title="2v2 父子聯手極巨／太晶協力討伐戰（支援單機同屏＋QR 雙機協力）">🐲 2v2討伐</button>
+                  <button id="btnOpenBattleTower" type="button" class="stage-mini-btn" style="border-color:rgba(52,211,153,0.8);color:#6ee7b7;" title="肉鴿無盡對戰塔：隨機租借隊＋三選一強化卡＋自動暫存">🗼 無盡塔</button>
+                  <button id="btnOpenWorkshop" type="button" class="stage-mini-btn" style="border-color:rgba(232,121,249,0.75);color:#f0abfc;" title="親子自訂專屬必殺技工坊">🎨 招式工坊</button>
+                  <button id="btnSpriteModeToggle" type="button" class="stage-mini-btn is-active" title="切換：🎬 動態精靈（Showdown 3D多格）／🖼️ 高清官方插畫">🎬 動態精靈</button>
+                  <button id="btnFacingToggle" type="button" class="stage-mini-btn" title="切換我方視角：👁️ 正面清晰動態 ／ 🕹️ 背向掌機動態">👁️ 正面</button>
+                  <button id="btnAiMode" type="button" class="stage-mini-btn" title="點擊切換：雙人 / 普通訓練家 / 道館館主 / 四天王">👨‍👦 雙人</button>
+                  <button id="btnHandicapMode" type="button" class="stage-mini-btn is-active" title="點擊切換親子平衡與讓賽模式">⚖️ 親子平衡</button>
+                  <button id="btnFairModeToggle" type="button" class="stage-mini-btn" title="公平競技模式：關閉時開啟親密度 Lv.3+ 動畫熱血彩蛋；開啟後停用彩蛋純靠實力！">💖 羈絆彩蛋:開</button>
+                  <button id="btnKidHintToggle" type="button" class="stage-mini-btn is-active" title="小朋友友善屬性剋制提示燈：喺招式右上角顯示 🔥 2× 絕佳 / ⚠️ 0.5× 微弱 / ❌ 無效">👶 剋制燈:開</button>
+                  <button id="btnWeatherCycle" type="button" class="stage-mini-btn">🌤️ 正常</button>
+                  <button id="btnOpenTypeChart" type="button" class="stage-mini-btn" style="border-color:rgba(250,204,21,0.55);color:#fef08a;" title="18 屬性相剋速查表 (快捷鍵 ?)">❓ 相剋表</button>
+                </div>
+
+                <div class="control-group">
+                  <button id="btnFirstDad" type="button" class="stage-mini-btn is-p1-active">爸先</button>
+                  <button id="btnFirstKid" type="button" class="stage-mini-btn">仔先</button>
+                  <button id="btnFirstRandom" type="button" class="stage-mini-btn">🎲</button>
+                </div>
+              </div>
+
+              <!-- 2 Fighters Stage -->
+              <div id="fightersGrid" class="fighters-grid">
+                <!-- P1 Card -->
+                <div id="cardP1" class="fighter-card active-p1">
+                  <div class="fighter-top-row">
+                    <span class="player-tag p1">爸爸 P1</span>
+                    <div style="display:flex;align-items:center;gap:4px;">
+                      <button id="btnHeldItemP1" type="button" class="held-item-trigger-btn" title="點擊裝備／更換持有道具">🎒 道具</button>
+                      <button id="btnChangeP1" type="button" class="swap-pkmn-btn">換精靈</button>
+                    </div>
+                  </div>
+
+                  <div class="sprite-stage-box">
+                    <div id="stickerAnchorP1" class="sticker-anchor"></div>
+                    <div id="dmgAnchorP1" class="dmg-anchor"></div>
+                    <div id="avatarP1" class="fighter-avatar"></div>
+                  </div>
+
+                  <div class="fighter-identity">
+                    <div class="fighter-name-row">
+                      <span id="nameP1" class="fighter-name">噴火龍</span>
+                      <span id="typeBadgeP1" class="type-chip"></span>
+                    </div>
+                    <div id="archetypeRowP1" class="archetype-meta-row"></div>
+                    <div id="statusBadgesP1" class="status-pill-row"></div>
+                  </div>
+
+                  <div class="rpg-gauges">
+                    <div>
+                      <div class="gauge-head">
+                        <span class="hp-tag">HP</span>
+                        <span id="hpTextP1" class="val">260 / 260</span>
+                      </div>
+                      <div class="rpg-bar-track">
+                        <div id="hpTrailP1" class="hp-trail" style="width:100%"></div>
+                        <div id="hpBarP1" class="hp-fill" style="width:100%"></div>
+                      </div>
+                    </div>
+                    <div>
+                      <div class="gauge-head">
+                        <span class="sp-tag">⚡ 氣力</span>
+                        <span id="spTextP1" class="val">50 / 100</span>
+                      </div>
+                      <div class="rpg-bar-track sp-track">
+                        <div id="spBarP1" class="sp-fill" style="width:50%"></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="squadCostP1" class="squad-cost-row hidden"></div>
+                  <div id="squadStripP1" class="squad-strip hidden"></div>
+                </div>
+
+                <!-- P2 Card -->
+                <div id="cardP2" class="fighter-card is-waiting">
+                  <div class="fighter-top-row">
+                    <span class="player-tag p2">仔仔 P2</span>
+                    <div style="display:flex;align-items:center;gap:4px;">
+                      <button id="btnHeldItemP2" type="button" class="held-item-trigger-btn" title="點擊裝備／更換持有道具">🎒 道具</button>
+                      <button id="btnChangeP2" type="button" class="swap-pkmn-btn">換精靈</button>
+                    </div>
+                  </div>
+
+                  <div class="sprite-stage-box">
+                    <div id="stickerAnchorP2" class="sticker-anchor"></div>
+                    <div id="dmgAnchorP2" class="dmg-anchor"></div>
+                    <div id="avatarP2" class="fighter-avatar"></div>
+                  </div>
+
+                  <div class="fighter-identity">
+                    <div class="fighter-name-row">
+                      <span id="nameP2" class="fighter-name">皮卡丘</span>
+                      <span id="typeBadgeP2" class="type-chip"></span>
+                    </div>
+                    <div id="archetypeRowP2" class="archetype-meta-row"></div>
+                    <div id="statusBadgesP2" class="status-pill-row"></div>
+                  </div>
+
+                  <div class="rpg-gauges">
+                    <div>
+                      <div class="gauge-head">
+                        <span class="hp-tag">HP</span>
+                        <span id="hpTextP2" class="val">230 / 230</span>
+                      </div>
+                      <div class="rpg-bar-track">
+                        <div id="hpTrailP2" class="hp-trail" style="width:100%"></div>
+                        <div id="hpBarP2" class="hp-fill" style="width:100%"></div>
+                      </div>
+                    </div>
+                    <div>
+                      <div class="gauge-head">
+                        <span class="sp-tag">⚡ 氣力</span>
+                        <span id="spTextP2" class="val">50 / 100</span>
+                      </div>
+                      <div class="rpg-bar-track sp-track">
+                        <div id="spBarP2" class="sp-fill" style="width:50%"></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="squadCostP2" class="squad-cost-row hidden"></div>
+                  <div id="squadStripP2" class="squad-strip hidden"></div>
+                </div>
+              </div>
+
+              <!-- Live Action Ticker -->
+              <div id="lastActionBanner" class="action-ticker">
+                歡迎來到 PokeArena v4.0！支援 3D 動態精靈、免安裝 QR 一掃即打、2v2 協力討伐、無盡對戰塔與小博士戰報！
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DAILY 3-STAGE GYM CHALLENGE ACTIVE STRIP -->
+        <div id="dailyGymBanner" class="duel-strip hidden" style="background:linear-gradient(135deg,rgba(245,158,11,0.22),rgba(225,29,72,0.22));border-color:rgba(250,204,21,0.75);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span id="dailyGymBannerText" style="font-size:11.5px;font-weight:900;color:#fef08a;">🏰 每日道館 第 1/3 關</span>
+            <button id="btnExitDailyGym" type="button" class="stage-mini-btn" style="border-color:rgba(250,204,21,0.6);">🚪 退出道館</button>
+          </div>
+        </div>
+
+        <!-- DUAL-DEVICE BLIND-PICK STATUS & STICKER STRIP (VISIBLE IN ONLINE DUEL MODE) -->
+        <div id="duelStatusStrip" class="duel-strip hidden">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+              <span id="duelRoleBadge" class="version-pill">房主 P1</span>
+              <span id="duelBlindStateText" style="font-size:11.5px;font-weight:900;color:#fef08a;">🤫 暗牌出招：請私密揀選行動！</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+              <span id="duelTimerBadge" class="duel-timer-pill hidden">⏱️ 25s</span>
+              <span id="duelRoomPill" style="font-size:10.5px;font-weight:900;color:#7dd3fc;">房號 ------</span>
+              <button id="btnExitDuel" type="button" class="stage-mini-btn" style="border-color:rgba(244,63,94,0.65);color:#fda4af;">🚪 退出</button>
+            </div>
+          </div>
+          <div id="duelStickersRow" class="filter-pill-row no-scrollbar" style="margin-top:5px;"></div>
+        </div>
+
+        <!-- LOWER HALF: TACTILE 6-MOVE COMMAND DECK -->
+        <div class="command-deck">
+          <div class="command-deck-head">
+            <div style="min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <h2 id="activeMoveHeader" class="command-deck-title">爸爸 (P1) 嘅「噴火龍」</h2>
+              <span id="activeArchetypePill" class="archetype-pill-sm"></span>
+            </div>
+            <div class="cmd-subtabs">
+              <button id="cmdTabMoves" type="button" class="cmd-subtab-btn active-moves">⚔️ 出招</button>
+              <button id="cmdTabPower" type="button" class="cmd-subtab-btn">✨ 變身</button>
+              <button id="cmdTabBag" type="button" class="cmd-subtab-btn">🎒 道具/設定</button>
+            </div>
+          </div>
+
+          <!-- Sub-Panel 1: Moves -->
+          <div id="cmdPanelMoves" class="cmd-panel no-scrollbar">
+            <div id="battleEvoBar" class="hidden" style="border-radius:14px;padding:7px 9px;background:linear-gradient(90deg,rgba(6,182,212,0.22),rgba(99,102,241,0.22),rgba(245,158,11,0.22));border:1.5px solid rgba(34,211,238,0.65);">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:900;margin-bottom:5px;">
+                <span style="color:#67e8f9;">🧬 對戰進化</span>
+                <span id="battleEvoSpLabel" style="color:#fde047;">需 50 氣力</span>
+              </div>
+              <button id="btnBattleEvolve" type="button" style="width:100%;padding:8px 10px;border-radius:10px;background:linear-gradient(90deg,#22d3ee,#38bdf8,#facc15);color:#090d1a;font-weight:900;font-size:12px;">
+                <span id="btnBattleEvolveText">✨ 立即進化！</span>
+              </button>
+            </div>
+
+            <div id="normalMovesGrid" class="normal-moves-grid"></div>
+
+            <div>
+              <div class="ult-section-head">
+                <span style="color:#f59e0b;">💥 超級絕招</span>
+                <span id="ultRuleLabel" style="color:var(--text-muted);">消耗 60 / 100 氣力</span>
+              </div>
+              <div id="ultMovesGrid" class="ult-moves-grid"></div>
+            </div>
+          </div>
+
+          <!-- Sub-Panel 2: Awakening Transformations -->
+          <div id="cmdPanelPower" class="cmd-panel hidden no-scrollbar">
+            <div style="border-radius:16px;padding:10px;background:var(--surface-inset);border:1px solid rgba(217,70,239,0.4);display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:900;">
+                <span style="color:#e879f9;">✨ 覺醒變身（每場限用 1 次）</span>
+                <span id="awakeningStatusLabel" style="color:#facc15;">可用 1 次</span>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
+                <button id="btnTransMega" type="button" class="move-btn" style="--move-accent:#e879f9;--move-glow:rgba(232,121,249,0.45);align-items:center;text-align:center;">
+                  <span style="font-size:20px;">🧬</span>
+                  <span class="move-name">Mega 進化</span>
+                  <span style="font-size:10px;color:var(--text-muted);">+60HP 攻+25%</span>
+                </button>
+                <button id="btnTransGmax" type="button" class="move-btn" style="--move-accent:#fb7185;--move-glow:rgba(251,113,133,0.45);align-items:center;text-align:center;">
+                  <span style="font-size:20px;">⚡</span>
+                  <span class="move-name">超極巨化</span>
+                  <span style="font-size:10px;color:var(--text-muted);">+90HP 攻+20%</span>
+                </button>
+                <button id="btnTransTera" type="button" class="move-btn" style="--move-accent:#22d3ee;--move-glow:rgba(34,211,238,0.45);align-items:center;text-align:center;">
+                  <span style="font-size:20px;">💎</span>
+                  <span class="move-name">太晶化</span>
+                  <span style="font-size:10px;color:var(--text-muted);">+40HP 攻+30%</span>
+                </button>
+              </div>
+            </div>
+            <p style="margin:0;font-size:11px;color:var(--text-muted);text-align:center;">提示：初階／一階寶可夢儲夠 50 氣時，喺「⚔️ 出招」會自動彈出對戰進化按鈕！</p>
+          </div>
+
+          <!-- Sub-Panel 3: Item Bag, Audio, Theme & Save Utilities -->
+          <div id="cmdPanelBag" class="cmd-panel hidden no-scrollbar">
+            <div style="border-radius:16px;padding:9px;background:var(--surface-inset);border:1px solid rgba(16,185,129,0.35);">
+              <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:900;margin-bottom:6px;">
+                <span style="color:#34d399;">🎒 道具背包（不消耗出招回合）</span>
+                <span style="color:var(--text-muted);">反殺必備</span>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">
+                <button id="btnItemPotion" type="button" class="hud-pill-btn" style="justify-content:center;padding:8px 6px;">🧪 傷藥 (<span id="cntPotion">1</span>)</button>
+                <button id="btnItemHealAll" type="button" class="hud-pill-btn" style="justify-content:center;padding:8px 6px;">💊 萬靈藥 (<span id="cntHealAll">1</span>)</button>
+                <button id="btnItemEnergy" type="button" class="hud-pill-btn" style="justify-content:center;padding:8px 6px;">⚡ 氣力水 (<span id="cntEnergy">1</span>)</button>
+              </div>
+            </div>
+
+            <div style="border-radius:16px;padding:10px;background:var(--surface-inset);border:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:7px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span style="font-size:11px;font-weight:900;">🎵 多曲目對戰音樂與獨立音量</span>
+                <span id="bgmTrackRuntimeBadge" style="font-size:10px;font-weight:800;color:#38bdf8;">智能切歌 · 待機中</span>
+              </div>
+              <div id="bgmTrackSelector" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;"></div>
+              <div style="display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;">
+                <span style="width:66px;flex-shrink:0;">🎵 BGM</span>
+                <input id="bgmVolSlider" type="range" min="0" max="100" value="45" style="flex:1;accent-color:#facc15;" />
+                <span id="bgmVolText" style="width:34px;text-align:right;color:#facc15;">45%</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;">
+                <span style="width:66px;flex-shrink:0;">🔊 音效</span>
+                <input id="sfxVolSlider" type="range" min="0" max="100" value="85" style="flex:1;accent-color:#38bdf8;" />
+                <span id="sfxVolText" style="width:34px;text-align:right;color:#38bdf8;">85%</span>
+              </div>
+              <div style="display:flex;justify-content:flex-end;">
+                <button id="btnAnnouncerToggle" type="button" class="hud-pill-btn active-gold">🗣️ 廣東話熱血旁述:開</button>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;">
+              <button id="btnRandomMatch" type="button" class="hud-pill-btn" style="justify-content:center;font-size:11px;">🎲 隨機</button>
+              <button id="btnToggleLog" type="button" class="hud-pill-btn" style="justify-content:center;font-size:11px;">📜 戰報</button>
+              <button id="btnExportSave" type="button" class="hud-pill-btn" style="justify-content:center;font-size:11px;">💾 匯出</button>
+              <button id="btnImportSave" type="button" class="hud-pill-btn" style="justify-content:center;font-size:11px;">📂 匯入</button>
+              <button id="btnOpenGistSync" type="button" class="hud-pill-btn" style="justify-content:center;font-size:11px;border-color:#38bdf8;color:#7dd3fc;">☁️ 雲端</button>
+            </div>
+
+            <div id="battleLogBox" class="hidden" style="border-radius:12px;padding:8px;background:var(--surface-inset);border:1px solid var(--border-subtle);max-height:110px;overflow-y:auto;font-size:11px;color:var(--text-secondary);"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DESKTOP SIDEBAR (VISIBLE >= 1120px) -->
+      <aside class="battle-desktop-sidebar">
+        <div class="glass-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:13px;">🎭 6 大動態對戰場地</strong>
+            <span style="font-size:10.5px;color:var(--text-muted);">60fps Canvas</span>
+          </div>
+          <div id="desktopSceneGrid" class="scene-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));"></div>
+        </div>
+
+        <div class="glass-panel">
+          <strong style="font-size:13px;display:block;margin-bottom:6px;">⚡ 屬性相剋與流派戰報</strong>
+          <div id="desktopMatchupBox" style="font-size:12px;color:var(--text-secondary);line-height:1.55;">屬性對戰準備就緒</div>
+        </div>
+
+        <div class="glass-panel">
+          <strong style="font-size:13px;display:block;margin-bottom:6px;">📜 即時戰鬥紀錄</strong>
+          <div id="desktopLogList" style="max-height:160px;overflow-y:auto;font-size:11.5px;color:var(--text-secondary);display:flex;flex-direction:column;gap:5px;"></div>
+        </div>
+
+        <div class="glass-panel" style="font-size:11px;color:var(--text-muted);line-height:1.6;">
+          <strong style="color:var(--text-primary);display:block;margin-bottom:4px;">⌨️ 電腦鍵盤快捷鍵</strong>
+          <div><strong style="color:var(--text-primary);">1–4</strong> 普通招 · <strong style="color:var(--text-primary);">5–6</strong> 超級絕招</div>
+          <div><strong style="color:var(--text-primary);">R</strong> 重打 · <strong style="color:var(--text-primary);">Space</strong> 換邊 · <strong style="color:var(--text-primary);">?</strong> 相剋表 · <strong style="color:var(--text-primary);">T</strong> 主題</div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- ==================== 2. FULL POKEDEX VIEW (MASTER-DETAIL ON FOLD 7 / DESKTOP) ==================== -->
+    <section id="viewDex" class="view-section hidden">
+      <div class="master-detail-layout">
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="glass-panel" style="display:flex;flex-direction:column;gap:9px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+              <div>
+                <h2 style="margin:0;font-size:15px;font-weight:900;">📖 全世代最新寶可夢圖鑑</h2>
+                <p id="dexSyncStatus" style="margin:3px 0 0;font-size:11px;color:#34d399;">自動同步基礎、一階、二階、Mega、超極巨化、太晶化與地區形態</p>
+              </div>
+              <button id="btnSyncLatestDex" type="button" class="hud-pill-btn active-gold">🔄 同步</button>
+            </div>
+
+            <div class="search-input-wrap">
+              <input id="dexSearchInput" type="text" class="game-input" placeholder="搜尋中文名、俗稱、形態或編號（如：比卡超、Mega、0025）" />
+              <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.65;">🔍</span>
+              <button type="button" data-voice-target="dex" class="inline-mic-btn" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:10px;background:rgba(244,63,94,0.22);border:1px solid rgba(244,63,94,0.5);">🎤</button>
+            </div>
+
+            <div id="dexFormFilters" class="filter-pill-row no-scrollbar">
+              <button type="button" data-dexform="all" class="filter-pill dex-form-btn is-active">🌟 全部</button>
+              <button type="button" data-dexform="basic" class="filter-pill dex-form-btn">🥚 基礎</button>
+              <button type="button" data-dexform="stage1" class="filter-pill dex-form-btn">⬆️ 一階</button>
+              <button type="button" data-dexform="stage2" class="filter-pill dex-form-btn">⏫ 二階</button>
+              <button type="button" data-dexform="mega" class="filter-pill dex-form-btn">🧬 Mega</button>
+              <button type="button" data-dexform="gmax" class="filter-pill dex-form-btn">⚡ 超極巨</button>
+              <button type="button" data-dexform="tera" class="filter-pill dex-form-btn">💎 太晶化</button>
+              <button type="button" data-dexform="regional" class="filter-pill dex-form-btn">🌍 地區</button>
+            </div>
+            <div id="dexTypeFilters" class="filter-pill-row no-scrollbar"></div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-muted);padding:0 4px;">
+            <span id="dexCountText">載入圖鑑中...</span>
+            <span>點擊卡片即時派上場 ⚔️</span>
+          </div>
+
+          <div id="dexList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <button id="btnDexLoadMore" type="button" class="hud-pill-btn hidden" style="width:100%;justify-content:center;padding:11px;">顯示更多寶可夢 ↓</button>
+        </div>
+
+        <!-- Right Detail Pane (Auto-shown on Galaxy Z Fold 7 Unfolded & Desktop) -->
+        <aside id="dexDetailPane" class="detail-pane glass-panel">
+          <div style="text-align:center;padding:30px 12px;color:var(--text-muted);font-size:13px;">
+            👈 喺左邊揀選任何一隻寶可夢，即可喺右邊大屏檢視高畫質圖片、太晶預覽與專屬招式！
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== 3. DUAL-DIRECTION REAL MOVES LOOKUP VIEW ==================== -->
+    <section id="viewTypeAll" class="view-section hidden">
+      <div class="master-detail-layout">
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="glass-panel" style="display:flex;flex-direction:column;gap:9px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div>
+                <h2 style="margin:0;font-size:15px;font-weight:900;">📚 極速真實招式速查（雙向搜尋）</h2>
+                <p style="margin:3px 0 0;font-size:11px;color:var(--text-muted);">100% 真實繁中招式 · 物理/特殊/變化標示 · 專屬絕招金標 · 2 秒語音搵招</p>
+              </div>
+              <button id="btnReloadTypeApi" type="button" class="hud-pill-btn">🔄 同步</button>
+            </div>
+
+            <!-- Dual-Direction Mode Switcher -->
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
+              <button id="btnMoveModeByPkmn" type="button" class="filter-pill is-active" style="text-align:center;padding:8px;">🔍 按寶可夢查全部招式</button>
+              <button id="btnMoveModeByType" type="button" class="filter-pill" style="text-align:center;padding:8px;">🎨 按 18 屬性查全部招式</button>
+            </div>
+
+            <!-- Mode A: Search By Pokémon -->
+            <div id="moveLookupByPkmnBox" style="display:flex;flex-direction:column;gap:8px;">
+              <div class="search-input-wrap">
+                <input id="movePkmnSearchInput" type="text" class="game-input" placeholder="輸入或講出寶可夢名（支援俗稱：比卡超、超夢夢、啟暴龍、甲賀忍蛙）" />
+                <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.65;">🔍</span>
+                <button type="button" data-voice-target="movePkmn" class="inline-mic-btn" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:10px;background:rgba(244,63,94,0.22);border:1px solid rgba(244,63,94,0.5);" title="廣東話語音查寶可夢招式">🎤</button>
+              </div>
+              <div id="movePkmnQuickChips" class="filter-pill-row no-scrollbar"></div>
+              <div id="movePkmnHeaderCard"></div>
+            </div>
+
+            <!-- Mode B: Search By 18 Types -->
+            <div id="moveLookupByTypeBox" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+              <div id="allTypeGrid" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;"></div>
+              <div class="search-input-wrap">
+                <input id="typeAllSearchInput" type="text" class="game-input" placeholder="搜尋招式名或寶可夢名（例如：日光束、妙蛙花、十萬伏特）" />
+                <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.65;">🔍</span>
+                <button type="button" data-voice-target="typeAll" class="inline-mic-btn" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:10px;background:rgba(244,63,94,0.22);border:1px solid rgba(244,63,94,0.5);" title="語音搜尋招式">🎤</button>
+              </div>
+            </div>
+
+            <!-- Shared Move Kind Filter -->
+            <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;">
+              <button type="button" data-kind="all" class="filter-pill type-kind-btn is-active" style="text-align:center;">全部招式</button>
+              <button type="button" data-kind="ult" class="filter-pill type-kind-btn" style="text-align:center;">💥 絕招</button>
+              <button type="button" data-kind="normal" class="filter-pill type-kind-btn" style="text-align:center;">⚔️ 普通招</button>
+              <button type="button" data-kind="status" class="filter-pill type-kind-btn" style="text-align:center;">✨ 變化招</button>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-muted);padding:0 4px;">
+            <span id="typeAllStatusBadge">🔍 寶可夢招式速查</span>
+            <span id="typeAllStatsText"></span>
+          </div>
+
+          <div id="typeAllMovesList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+
+        <aside id="moveDetailPane" class="detail-pane glass-panel">
+          <div style="text-align:center;padding:30px 12px;color:var(--text-muted);font-size:13px;">
+            👈 點擊任何一招，即時喺大屏檢視物理/特殊分類、官方威力、說明與全部可習得寶可夢！
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== 4. TEAMS & CLASSIFIER VIEW ==================== -->
+    <section id="viewClassify" class="view-section hidden" style="display:flex;flex-direction:column;gap:10px;">
+      <div class="glass-panel" style="display:flex;flex-direction:column;gap:9px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div>
+            <h2 style="margin:0;font-size:15px;font-weight:900;">🗂️ 爸爸隊 / 仔仔隊 與 分類收藏</h2>
+            <p style="margin:3px 0 0;font-size:11px;color:var(--text-muted);">跨平台共用 JSON 存檔，一鍵收藏常用王牌精靈</p>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="btnShareTeamQr" type="button" class="hud-pill-btn active-gold">📲 隊伍 QR 分享</button>
+            <button id="btnScanTeamQr" type="button" class="hud-pill-btn" style="border-color:#38bdf8;">📷 掃碼匯入隊伍</button>
+            <button id="btnClsExport" type="button" class="hud-pill-btn">💾 備份 JSON</button>
+            <button id="btnClsImport" type="button" class="hud-pill-btn">📂 還原 JSON</button>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
+          <button type="button" data-clsmode="dad" class="filter-pill cls-mode-btn is-active" style="text-align:center;">💙 爸爸隊 (<span id="dadTeamCount">0</span>)</button>
+          <button type="button" data-clsmode="kid" class="filter-pill cls-mode-btn" style="text-align:center;">❤️ 仔仔隊 (<span id="kidTeamCount">0</span>)</button>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
+          <button id="btnLoadDadTeamBattle" type="button" class="hud-pill-btn" style="justify-content:center;border-color:#38bdf8;">⚔️ 一鍵載入爸爸隊出戰</button>
+          <button id="btnLoadKidTeamBattle" type="button" class="hud-pill-btn" style="justify-content:center;border-color:#fb7185;">⚔️ 一鍵載入仔仔隊出戰</button>
+        </div>
+
+        <div class="search-input-wrap">
+          <input id="classifySearchInput" type="text" class="game-input" placeholder="喺精靈池快速搵精靈加入爸爸隊 / 仔仔隊..." />
+          <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.65;">🔍</span>
+        </div>
+      </div>
+
+      <div id="classifyGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:9px;"></div>
+    </section>
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+  <!-- 6-Scene Picker Modal -->
+  <div id="sceneModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <h3 style="margin:0;font-size:16px;font-weight:900;">🎭 選擇動態對戰場景（6 款）</h3>
+          <p style="margin:2px 0 0;font-size:11.5px;color:var(--text-muted);">即時切換 60fps 動態粒子、光影與氛圍</p>
+        </div>
+        <button id="btnCloseSceneModal" type="button" class="hud-icon-btn">✕</button>
+      </div>
+      <div id="modalSceneGrid" class="scene-grid" style="padding:14px;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- Pokémon Picker Modal -->
+  <div id="pickerModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <h3 id="pickerTitle" style="margin:0;font-size:15.5px;font-weight:900;">幫 爸爸 (P1) 揀選寶可夢</h3>
+          <p style="margin:2px 0 0;font-size:11.5px;color:var(--text-muted);">支援廣東話俗稱、Mega、超極巨化、太晶化即時切換</p>
+        </div>
+        <button id="btnClosePicker" type="button" class="hud-icon-btn">✕</button>
+      </div>
+      <div style="padding:10px 14px;border-bottom:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:8px;">
+        <div class="search-input-wrap">
+          <input id="pickerSearchInput" type="text" class="game-input" placeholder="搜尋任何寶可夢（支援語音及俗稱，如：比卡超、啟暴龍）" />
+          <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.65;">🔍</span>
+          <button type="button" data-voice-target="picker" class="inline-mic-btn" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:10px;background:rgba(244,63,94,0.22);border:1px solid rgba(244,63,94,0.5);">🎤</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+            <button id="btnPickerLoadSavedTeam" type="button" class="hud-pill-btn active-gold" style="font-size:11px;padding:5px 10px;">⚡ 一鍵載入已收藏隊伍</button>
+          </div>
+          <div id="pickerArchetypeFilters" style="display:flex;flex-wrap:wrap;gap:5px;"></div>
+        </div>
+        <div id="pickerTypeFilters" class="filter-pill-row no-scrollbar"></div>
+      </div>
+      <div style="padding:12px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;">
+        <div id="pickerGrid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;"></div>
+        <button id="btnPickerLoadMore" type="button" class="hud-pill-btn hidden" style="width:100%;justify-content:center;padding:10px;">顯示更多 ↓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Voice Search Modal -->
+  <div id="voiceModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <h3 style="margin:0;font-size:15.5px;font-weight:900;">🎤 廣東話語音搵寶可夢</h3>
+          <p style="margin:2px 0 0;font-size:11.5px;color:var(--text-muted);">自動識別香港俗稱：比卡超、超夢夢、奇異花、啟暴龍、背背龍</p>
+        </div>
+        <button id="btnCloseVoice" type="button" class="hud-icon-btn">✕</button>
+      </div>
+      <div style="padding:14px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;align-items:center;">
+        <button id="btnStartMic" type="button" style="width:76px;height:76px;border-radius:50%;background:linear-gradient(135deg,#f43f5e,#db2777);border:4px solid rgba(254,205,211,0.75);font-size:30px;color:#fff;box-shadow:0 10px 26px rgba(244,63,94,0.45);">🎤</button>
+        <div id="voiceStatusText" style="font-size:13px;font-weight:900;color:#facc15;text-align:center;">撳一下紅色咪掣，講出寶可夢個名！</div>
+        <div style="display:flex;gap:6px;width:100%;">
+          <input id="voiceManualInput" type="text" class="game-input" style="padding-left:14px;padding-right:14px;" placeholder="或者直接輸入（如：比卡超、超夢夢、烈空坐）" />
+          <button id="btnVoiceManualGo" type="button" class="hud-pill-btn active-gold" style="padding:0 14px;flex-shrink:0;">搵佢！</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;">
+          <button type="button" data-quick-voice="比卡超" class="filter-pill quick-voice-chip">比卡超</button>
+          <button type="button" data-quick-voice="噴火龍" class="filter-pill quick-voice-chip">噴火龍</button>
+          <button type="button" data-quick-voice="甲賀忍蛙" class="filter-pill quick-voice-chip">甲賀忍蛙</button>
+          <button type="button" data-quick-voice="超夢夢" class="filter-pill quick-voice-chip">超夢夢</button>
+          <button type="button" data-quick-voice="烈空坐" class="filter-pill quick-voice-chip">烈空坐</button>
+        </div>
+        <div id="voiceResultsBox" style="width:100%;display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Modal -->
+  <div id="victoryModal" class="modal-backdrop hidden">
+    <div class="modal-sheet" style="max-width:480px;padding:20px 18px;text-align:center;gap:12px;align-items:center;overflow-y:auto;">
+      <div style="font-size:44px;line-height:1;">🏆</div>
+      <div>
+        <div style="font-size:11px;font-weight:900;color:#facc15;letter-spacing:0.08em;">VICTORY · 對戰結束</div>
+        <h3 id="victoryTitle" style="margin:5px 0 4px;font-size:21px;font-weight:900;">爸爸贏咗！</h3>
+        <p id="victoryDesc" style="margin:0;font-size:12.5px;color:var(--text-secondary);">使出終極絕招擊敗對手！</p>
+      </div>
+      <div id="professorRecapBox" style="width:100%;"></div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;">
+        <button id="btnRematch" type="button" class="hud-pill-btn active-gold" style="justify-content:center;padding:11px;">🔁 原班再打</button>
+        <button id="btnVictoryRandom" type="button" class="hud-pill-btn" style="justify-content:center;padding:11px;">🎲 換精靈再打</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 18-Type Matchup Quick Reference Modal (❓ 相剋表) -->
+  <div id="typeChartModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <h3 style="margin:0;font-size:15.5px;font-weight:900;">❓ 18 屬性相剋速查表（邊玩邊學）</h3>
+          <p style="margin:2px 0 0;font-size:11.5px;color:var(--text-muted);">點擊任何屬性即睇剋制關係與目前對戰提示</p>
+        </div>
+        <button id="btnCloseTypeChart" type="button" class="hud-icon-btn">✕</button>
+      </div>
+      <div style="padding:12px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;">
+        <div id="typeChartLiveBanner" style="padding:9px 11px;border-radius:14px;background:var(--surface-inset);border:1px solid rgba(250,204,21,0.45);font-size:12px;line-height:1.5;"></div>
+        <div id="typeChartPickerGrid" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;"></div>
+        <div id="typeChartDetailBox" style="border-radius:16px;padding:12px;background:var(--surface-inset);border:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:9px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Parent-Kid Gym Badges & Stats Wall Modal (🏆 戰績徽章牆) -->
+  <div id="badgesModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <h3 style="margin:0;font-size:16px;font-weight:900;">🏆 親子道館徽章與戰績牆</h3>
+          <p style="margin:2px 0 0;font-size:11.5px;color:var(--text-muted);">記錄爸爸同仔仔嘅勝場、連勝、王牌精靈與解鎖徽章</p>
+        </div>
+        <button id="btnCloseBadges" type="button" class="hud-icon-btn">✕</button>
+      </div>
+      <div style="padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;">
+        <div id="statsWallSummary" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;"></div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
+            <strong style="font-size:13px;">🎖️ 親子道館徽章收藏</strong>
+            <span id="badgeUnlockCount" style="font-size:11.5px;font-weight:900;color:#facc15;">0 / 8 已解鎖</span>
+          </div>
+          <div id="gymBadgesGrid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:6px;border-top:1px solid var(--border-subtle);">
+          <button id="btnWallExport" type="button" class="hud-pill-btn active-gold" style="justify-content:center;padding:10px;font-size:11.5px;">💾 匯出 JSON</button>
+          <button id="btnWallImport" type="button" class="hud-pill-btn" style="justify-content:center;padding:10px;font-size:11.5px;">📂 匯入 JSON</button>
+          <button id="btnWallGistSync" type="button" class="hud-pill-btn" style="justify-content:center;padding:10px;font-size:11.5px;border-color:#38bdf8;color:#7dd3fc;">☁️ Gist 雲端同步</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DUAL-DEVICE QR CODE MULTIPLAYER LOBBY MODAL ==================== -->
+  <div id="duelModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <h3 style="margin:0;font-size:16px;font-weight:900;">📱📱 雙手機 QR Code 連線對戰</h3>
+          <p style="margin:2px 0 0;font-size:11.5px;color:var(--text-muted);">同步暗牌出招防止偷睇 · Wi-Fi 零延遲優先 ＋ 4G/5G WebRTC 備援</p>
+        </div>
+        <button id="btnCloseDuelModal" type="button" class="hud-icon-btn">✕</button>
+      </div>
+
+      <div style="padding:12px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;">
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
+          <button id="duelTabHost" type="button" class="filter-pill is-active" style="text-align:center;padding:9px;">🏠 開設對戰房 (P1)</button>
+          <button id="duelTabJoin" type="button" class="filter-pill" style="text-align:center;padding:9px;">📷 掃碼 / 房號加入 (P2)</button>
+        </div>
+
+        <!-- HOST PANEL -->
+        <div id="duelPanelHost" style="display:flex;flex-direction:column;gap:10px;">
+          <!-- Dual Connection Channel Selector -->
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
+            <button id="btnHostModeLan" type="button" class="filter-pill is-active" style="text-align:center;padding:7px;font-size:11px;">📶 Wi-Fi／熱點免安裝直連</button>
+            <button id="btnHostModeRemote" type="button" class="filter-pill" style="text-align:center;padding:7px;font-size:11px;">🌐 4G/5G 遠距 (GitHub Pages)</button>
+          </div>
+          <div id="remoteUrlWrap" class="hidden">
+            <input id="hostRemoteUrlInput" type="url" class="game-input" style="padding:7px 10px;font-size:11.5px;" placeholder="輸入已部署嘅 GitHub Pages 網址（如 https://xxx.github.io/PokeArena/）" />
+          </div>
+
+          <div style="border-radius:14px;padding:10px;background:var(--surface-inset);border:1px solid var(--border-subtle);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:11.5px;font-weight:800;">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input id="ruleDuel3v3" type="checkbox" /> 🏆 3v3 車輪戰
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input id="ruleDuelCost" type="checkbox" checked /> ⚖️ 親子平衡 Cost 制
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input id="ruleDuelTimer" type="checkbox" checked /> ⏱️ 25 秒出招倒數
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+              <input id="ruleDuelCustom" type="checkbox" checked /> 🎨 允許自訂招式
+            </label>
+          </div>
+
+          <button id="btnCreateDuelRoom" type="button" class="hud-pill-btn active-gold" style="width:100%;justify-content:center;padding:11px;font-size:13px;">
+            ✨ 立即開設房間並產生免安裝 QR Code
+          </button>
+
+          <div id="hostRoomReadyBox" class="hidden" style="border-radius:18px;padding:14px;background:var(--surface-inset);border:1.5px solid rgba(56,189,248,0.55);display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center;">
+            <!-- Toggle Player QR vs Big-Screen Spectator QR -->
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;">
+              <button id="btnQrTabPlayer" type="button" class="filter-pill is-active" style="text-align:center;font-size:11px;">📱 對戰訪客 QR（一掃即打）</button>
+              <button id="btnQrTabSpectator" type="button" class="filter-pill" style="text-align:center;font-size:11px;">📺 觀戰大銀幕 QR（平板/電視）</button>
+            </div>
+            <div id="hostQrHintText" style="font-size:11.5px;font-weight:900;color:#7dd3fc;">對方用 iPhone / Android 原相機一掃即開網頁對戰，免裝 APK！</div>
+            <div id="hostQrSvgWrap" style="padding:8px;background:#fff;border-radius:18px;"></div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;">
+              <span style="font-size:12px;color:var(--text-muted);font-weight:800;">房間碼</span>
+              <span id="hostRoomCodeDisplay" style="font-size:26px;font-weight:900;letter-spacing:0.16em;color:#facc15;font-variant-numeric:tabular-nums;">------</span>
+              <button id="btnCopyRoomCode" type="button" class="hud-pill-btn" style="padding:5px 9px;font-size:11px;">📋 複製房號</button>
+              <button id="btnCopyRoomUrl" type="button" class="hud-pill-btn" style="padding:5px 9px;font-size:11px;border-color:#38bdf8;">🔗 複製連結</button>
+            </div>
+            <div id="hostConnStatus" style="font-size:12px;font-weight:800;color:#34d399;">等待對方加入中...</div>
+            <button id="btnStartSyncedDuel" type="button" class="hud-pill-btn active-gold hidden" style="width:100%;justify-content:center;padding:11px;font-size:13.5px;">
+              ⚔️ 雙方已就緒，立即開始暗牌對戰！
+            </button>
+          </div>
+        </div>
+
+        <!-- JOIN PANEL -->
+        <div id="duelPanelJoin" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+          <button id="btnScanRoomQr" type="button" class="hud-pill-btn voice-cta" style="width:100%;justify-content:center;padding:12px;font-size:13.5px;">
+            📷 開啟鏡頭掃描房主 QR Code
+          </button>
+          <div id="qrCameraBox" class="hidden" style="border-radius:16px;overflow:hidden;border:2px solid #38bdf8;position:relative;background:#000;">
+            <video id="qrScannerVideo" playsinline muted style="width:100%;max-height:220px;object-fit:cover;display:block;"></video>
+            <button id="btnStopQrCamera" type="button" class="stage-mini-btn" style="position:absolute;top:8px;right:8px;">✕ 關閉鏡頭</button>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <input id="joinRoomCodeInput" type="text" maxlength="6" inputmode="numeric" class="game-input" style="padding-left:14px;padding-right:14px;text-align:center;font-size:18px;letter-spacing:0.2em;" placeholder="輸入 6 位房間碼" />
+            <button id="btnJoinRoomByCode" type="button" class="hud-pill-btn active-gold" style="padding:0 16px;flex-shrink:0;">🚀 加入</button>
+          </div>
+          <div id="joinConnStatus" style="font-size:12px;font-weight:800;color:var(--text-muted);text-align:center;">掃碼後 2 秒內自動進入同一對戰大廳（同瀏覽器開兩個分頁亦可即場試玩！）</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TEAM QR CODE SHARE / IMPORT MODAL ==================== -->
+  <div id="teamQrModal" class="modal-backdrop hidden">
+    <div class="modal-sheet" style="max-width:460px;">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <h3 id="teamQrTitle" style="margin:0;font-size:15.5px;font-weight:900;">📲 隊伍 QR Code 一掃分享</h3>
+          <p style="margin:2px 0 0;font-size:11.5px;color:var(--text-muted);">父子組好隊伍直接掃碼過機，免重新逐隻揀！</p>
+        </div>
+        <button id="btnCloseTeamQr" type="button" class="hud-icon-btn">✕</button>
+      </div>
+      <div style="padding:14px;overflow-y:auto;display:flex;flex-direction:column;align-items:center;gap:10px;">
+        <div id="teamQrSharePane" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;">
+          <div id="teamQrSvgWrap" style="padding:8px;background:#fff;border-radius:18px;"></div>
+          <div id="teamQrDesc" style="font-size:12px;font-weight:800;text-align:center;"></div>
+          <div style="display:flex;gap:6px;width:100%;">
+            <input id="teamQrCodeText" type="text" readonly class="game-input" style="padding:8px 10px;font-size:11px;" />
+            <button id="btnCopyTeamShare" type="button" class="hud-pill-btn active-gold" style="flex-shrink:0;">📋 複製</button>
+          </div>
+        </div>
+        <div id="teamQrImportPane" class="hidden" style="width:100%;display:flex;flex-direction:column;gap:10px;">
+          <button id="btnStartTeamScan" type="button" class="hud-pill-btn voice-cta" style="width:100%;justify-content:center;padding:11px;">📷 掃描對方隊伍 QR Code</button>
+          <div id="teamCameraBox" class="hidden" style="border-radius:14px;overflow:hidden;border:2px solid #38bdf8;position:relative;background:#000;">
+            <video id="teamScannerVideo" playsinline muted style="width:100%;max-height:200px;object-fit:cover;display:block;"></video>
+            <button id="btnStopTeamCamera" type="button" class="stage-mini-btn" style="position:absolute;top:8px;right:8px;">✕ 關閉</button>
+          </div>
+          <textarea id="teamImportPasteInput" rows="3" class="game-input" style="padding:10px;font-size:11.5px;" placeholder="或者直接貼上 PA3T:... 隊伍分享碼"></textarea>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+            <button id="btnImportToDad" type="button" class="hud-pill-btn" style="justify-content:center;padding:10px;border-color:#38bdf8;">💙 匯入至爸爸隊</button>
+            <button id="btnImportToKid" type="button" class="hud-pill-btn" style="justify-content:center;padding:10px;border-color:#fb7185;">❤️ 匯入至仔仔隊</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DAILY 3-STAGE GYM CHALLENGE MODAL ==================== -->
+  <div id="dailyGymModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <h3 style="margin:0;font-size:16px;font-weight:900;display:flex;align-items:center;gap:6px;">
+            <span>🏰 每日道館館主挑戰賽</span>
+            <span id="dailyGymDateBadge" class="version-pill">今日巡迴</span>
+          </h3>
+          <p style="margin:2px 0 0;font-size:11.5px;color:var(--text-muted);">每日隨機生成 3 關（屬性館主 → 天氣戰術 → 傳說冠軍），通關抽異色閃卡！</p>
+        </div>
+        <button id="btnCloseDailyGym" type="button" class="hud-icon-btn">✕</button>
+      </div>
+      <div style="padding:12px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;flex-direction:column;gap:5px;">
+          <div id="gymDifficultyRow" style="display:flex;gap:6px;"></div>
+          <div id="gymDifficultyDesc" style="font-size:11px;color:var(--text-muted);text-align:center;"></div>
+        </div>
+        <div id="dailyGymStagesList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <button id="btnClaimGymShiny" type="button" class="hud-pill-btn active-gold" style="width:100%;justify-content:center;padding:11px;font-size:13px;" disabled>
+          🎁 通過全部 3 關解鎖今日異色閃卡抽卡
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SHINY HOLOGRAPHIC FOIL CARD ALBUM MODAL ==================== -->
+  <div id="shinyAlbumModal" class="modal-backdrop hidden">
+    <div class="modal-sheet" style="max-width:740px;">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <h3 style="margin:0;font-size:16px;font-weight:900;">✨ 異色（Shiny）雷射閃卡收藏冊</h3>
+          <p id="shinyAlbumProgress" style="margin:2px 0 0;font-size:11.5px;color:#facc15;">已收集 1 / 18 張官方異色閃卡</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="btnBonusShinyDraw" type="button" class="hud-pill-btn active-gold" style="font-size:11px;padding:6px 10px;">🎁 親子幸運抽卡</button>
+          <button id="btnCloseShinyAlbum" type="button" class="hud-icon-btn">✕</button>
+        </div>
+      </div>
+      <div style="padding:8px 14px 0;font-size:11px;color:var(--text-muted);text-align:center;">
+        📱 傾斜手機（陀螺儀）或喺卡片上滑動即可欣賞雷射全息反光！已解鎖嘅異色精靈可一鍵帶入對戰觸發閃星進場動畫！
+      </div>
+      <div id="shinyAlbumGrid" style="padding:12px 14px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;"></div>
+    </div>
+  </div>
+
+  <!-- ==================== CUSTOM SIGNATURE MOVE WORKSHOP MODAL (🎨 招式工坊) ==================== -->
+  <div id="workshopModal" class="modal-backdrop hidden">
+    <div class="modal-sheet" style="max-width:600px;">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <h3 style="margin:0;font-size:16px;font-weight:900;">🎨 親子「自訂專屬招式卡」工坊</h3>
+          <p style="margin:2px 0 0;font-size:11.5px;color:var(--text-muted);">幫小朋友創作專屬必殺技 · 自動平衡點數鎖確保好玩又公平！</p>
+        </div>
+        <button id="btnCloseWorkshop" type="button" class="hud-icon-btn">✕</button>
+      </div>
+
+      <div style="padding:12px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;">
+        <label style="display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-radius:12px;background:var(--surface-inset);border:1px solid var(--border-subtle);font-size:12px;font-weight:900;cursor:pointer;">
+          <span>⚔️ 對戰允許使用自訂親子招式卡</span>
+          <input id="wsAllowToggle" type="checkbox" checked style="width:18px;height:18px;accent-color:#facc15;" />
+        </label>
+
+        <div class="glass-panel" style="padding:11px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+            <div>
+              <label style="font-size:11px;font-weight:800;color:var(--text-muted);display:block;margin-bottom:3px;">綁定寶可夢</label>
+              <select id="wsPokemonSelect" class="game-input" style="padding:8px 10px;font-size:12.5px;"></select>
+            </div>
+            <div>
+              <label style="font-size:11px;font-weight:800;color:var(--text-muted);display:block;margin-bottom:3px;">招式屬性（18 屬性）</label>
+              <select id="wsTypeSelect" class="game-input" style="padding:8px 10px;font-size:12.5px;"></select>
+            </div>
+          </div>
+
+          <div>
+            <label style="font-size:11px;font-weight:800;color:var(--text-muted);display:block;margin-bottom:3px;">自訂招式名稱（支援廣東話語音起名！）</label>
+            <div class="search-input-wrap">
+              <input id="wsNameInput" type="text" maxlength="18" class="game-input" style="padding-left:12px;" placeholder="例如：仔仔超級雷電斬" value="仔仔超級雷電斬" />
+              <button type="button" data-voice-target="wsName" class="inline-mic-btn" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:10px;background:rgba(244,63,94,0.22);border:1px solid rgba(244,63,94,0.5);" title="廣東話語音講出招式名">🎤</button>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+            <div>
+              <label style="font-size:11px;font-weight:800;color:var(--text-muted);display:block;margin-bottom:3px;">專屬視覺動畫特效</label>
+              <select id="wsVfxSelect" class="game-input" style="padding:8px 10px;font-size:12px;"></select>
+            </div>
+            <div>
+              <label style="font-size:11px;font-weight:800;color:var(--text-muted);display:block;margin-bottom:3px;">附加戰術效果</label>
+              <select id="wsEffectSelect" class="game-input" style="padding:8px 10px;font-size:12px;"></select>
+            </div>
+          </div>
+
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:900;margin-bottom:3px;">
+              <span>💥 招式基礎威力</span>
+              <span style="color:#fb7185;"><span id="wsPowerVal">105</span> 威力</span>
+            </div>
+            <input id="wsPowerSlider" type="range" min="65" max="145" step="5" value="105" style="width:100%;accent-color:#facc15;" />
+          </div>
+
+          <!-- Auto-Balance Point Lock Live Readout -->
+          <div id="wsBalanceSummary" style="padding:9px 11px;border-radius:12px;background:var(--surface-inset);border:1.5px solid rgba(250,204,21,0.55);"></div>
+
+          <button id="btnSaveCustomMove" type="button" class="hud-pill-btn active-gold" style="width:100%;justify-content:center;padding:11px;font-size:13px;">
+            ✨ 鑄造並裝備此親子必殺技！
+          </button>
+        </div>
+
+        <!-- QR Share Box (Revealed when tapping 📲 QR on any custom move) -->
+        <div id="wsQrShareBox" class="hidden" style="border-radius:16px;padding:12px;background:var(--surface-inset);border:1.5px solid #38bdf8;display:flex;flex-direction:column;align-items:center;gap:8px;">
+          <div style="font-size:11.5px;font-weight:900;color:#7dd3fc;">📲 招式卡 QR Code 分享（掃碼或複製代碼匯入）</div>
+          <div id="wsQrSvgWrap" style="padding:6px;background:#fff;border-radius:14px;"></div>
+          <div style="display:flex;gap:6px;width:100%;">
+            <input id="wsQrCodeInput" type="text" readonly class="game-input" style="padding:7px 10px;font-size:11px;" />
+            <button id="btnCopyWsQr" type="button" class="hud-pill-btn active-gold" style="flex-shrink:0;">📋 複製</button>
+          </div>
+        </div>
+
+        <!-- Saved Custom Moves List -->
+        <div>
+          <strong style="font-size:12.5px;display:block;margin-bottom:6px;">🃏 已收藏嘅親子專屬招式卡</strong>
+          <div id="wsSavedList" style="display:flex;flex-direction:column;gap:7px;"></div>
+        </div>
+
+        <!-- Import Shared Custom Move Code -->
+        <div style="display:flex;gap:6px;padding-top:6px;border-top:1px solid var(--border-subtle);">
+          <input id="wsImportInput" type="text" class="game-input" style="padding:8px 10px;font-size:11.5px;" placeholder="貼上 PA3M:... 招式分享碼匯入" />
+          <button id="btnImportCustomMove" type="button" class="hud-pill-btn" style="flex-shrink:0;border-color:#38bdf8;">📥 匯入</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== v4.0 OPTIONAL GITHUB GIST CLOUD SYNC MODAL ==================== -->
+  <div id="gistSyncModal" class="modal-backdrop hidden">
+    <div class="modal-sheet" style="max-width:480px;">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <h3 style="margin:0;font-size:15.5px;font-weight:900;">☁️ GitHub Gist 雲端同步（選用）</h3>
+          <p style="margin:2px 0 0;font-size:11px;color:var(--text-muted);">一鍵備份及還原所有隊伍、異色閃卡、自訂招式、道具、親密度與無盡塔紀錄</p>
+        </div>
+        <button id="btnCloseGistSync" type="button" class="hud-icon-btn">✕</button>
+      </div>
+      <div style="padding:14px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;">
+        <div style="font-size:11px;color:var(--text-secondary);line-height:1.5;padding:9px 10px;border-radius:12px;background:var(--surface-inset);">
+          🔒 安全設計：GitHub Token 僅儲存在本機瀏覽器，絕不會包含喺備份 JSON 或上傳至 Gist 嘅檔案內。
+        </div>
+        <div>
+          <label for="gistTokenInput" style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px;">GitHub Personal Access Token（需勾選 <code>gist</code> 權限）</label>
+          <input id="gistTokenInput" type="password" class="game-input" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx（上傳備份必填）" autocomplete="off" />
+        </div>
+        <div>
+          <label for="gistIdInput" style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px;">Gist ID（首次備份可留空，系統會自動建立私人 Gist）</label>
+          <input id="gistIdInput" type="text" class="game-input" placeholder="例如：a1b2c3d4e5f6..." autocomplete="off" />
+        </div>
+        <div id="gistSyncStatus" style="font-size:11.5px;font-weight:700;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.55);"></div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+          <button id="btnGistUpload" type="button" class="hud-pill-btn active-gold" style="justify-content:center;padding:10px;">☁️ 上傳雲端備份</button>
+          <button id="btnGistRestore" type="button" class="hud-pill-btn" style="justify-content:center;padding:10px;border-color:#38bdf8;color:#7dd3fc;">📥 從 Gist 還原</button>
+        </div>
+        <button id="btnGistClear" type="button" class="hud-pill-btn" style="width:100%;justify-content:center;font-size:11px;border-color:rgba(244,63,94,0.45);color:#fda4af;">
+          🗑️ 清除本機已儲存嘅 Token 與 Gist ID
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== v4.0 2v2 CO-OP RAID BOSS MODAL ==================== -->
+  <div id="coopRaidModal" class="modal-backdrop hidden">
+    <div class="modal-sheet" style="max-width:680px;">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <h3 style="margin:0;font-size:16px;font-weight:900;">🐲 2v2「父子聯手」協力討伐戰</h3>
+          <p style="margin:2px 0 0;font-size:11px;color:var(--text-muted);">極巨／太晶超巨型傳說 BOSS · 多階段破盾 · 團隊打氣 · 100% 父子合體大絕</p>
+        </div>
+        <button id="btnCloseCoopRaid" type="button" class="hud-icon-btn">✕</button>
+      </div>
+      <div id="coopRaidBody" style="padding:14px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- ==================== v4.0 ROGUELIKE ENDLESS BATTLE TOWER MODAL ==================== -->
+  <div id="battleTowerModal" class="modal-backdrop hidden">
+    <div class="modal-sheet" style="max-width:640px;">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <h3 style="margin:0;font-size:16px;font-weight:900;">🗼 肉鴿無盡對戰塔（Roguelike Battle Tower）</h3>
+          <p style="margin:2px 0 0;font-size:11px;color:var(--text-muted);">隨機 3 流派租借隊＋持有道具 · 每層三選一強化卡 · 每 5 層神獸守門員 · 自動暫存</p>
+        </div>
+        <button id="btnCloseBattleTower" type="button" class="hud-icon-btn">✕</button>
+      </div>
+      <div id="battleTowerBody" style="padding:14px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- ==================== v4.0 HELD ITEM EQUIP MODAL ==================== -->
+  <div id="heldItemModal" class="modal-backdrop hidden">
+    <div class="modal-sheet" style="max-width:560px;">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <h3 id="heldItemModalTitle" style="margin:0;font-size:15.5px;font-weight:900;">🎒 裝備持有道具</h3>
+          <p id="heldItemModalSub" style="margin:2px 0 0;font-size:11px;color:var(--text-muted);">每隻寶可夢可裝備 1 件經典持有道具，對戰中自動觸發並顯示頭頂提示！</p>
+        </div>
+        <button id="btnCloseHeldItem" type="button" class="hud-icon-btn">✕</button>
+      </div>
+      <div style="padding:14px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;">
+        <div id="heldItemGrid" class="held-item-grid"></div>
+        <button id="btnUnequipHeldItem" type="button" class="hud-pill-btn" style="width:100%;justify-content:center;padding:9px;border-color:rgba(244,63,94,0.55);color:#fda4af;">
+          ❌ 卸下目前持有道具
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GUEST 3-SECOND QUICK-PICK SQUAD MODAL ==================== -->
+  <div id="guestQuickPickModal" class="modal-backdrop hidden">
+    <div class="modal-sheet" style="max-width:540px;">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <h3 style="margin:0;font-size:16px;font-weight:900;">⚡ 訪客 3 秒快閃選隊（一撳即開打！）</h3>
+          <p id="guestQuickRoomLabel" style="margin:2px 0 0;font-size:11.5px;color:#34d399;">已自動連入對戰室！揀一隊即時準備出戰：</p>
+        </div>
+        <button id="btnCloseGuestQuick" type="button" class="hud-icon-btn">✕</button>
+      </div>
+      <div style="padding:14px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;">
+        <div id="guestQuickPresetsGrid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;"></div>
+        <button id="btnGuestCustomPick" type="button" class="hud-pill-btn" style="width:100%;justify-content:center;padding:10px;border-color:#38bdf8;">
+          🔍 或者自由搜尋 1,025+ 隻精靈自訂隊伍
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden file input for JSON Backup Restore -->
+  <input id="jsonImportInput" type="file" accept="application/json,.json" style="display:none;" />
+
+  <!-- Toast -->
+  <div id="toast" class="game-toast">
+    <div id="toastText" class="game-toast-inner"></div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
