@@ -3232,7 +3232,11 @@ function switchCmdTab(which) {
 
 // ==================== WIRE ALL EVENTS & BOOT ====================
 function initApp() {
-  if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+  if (
+    'serviceWorker' in navigator &&
+    window.location.protocol !== 'file:' &&
+    window.location.hostname !== 'appassets.androidplatform.net'
+  ) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
@@ -3312,9 +3316,57 @@ function initApp() {
     state.turn = state.turn === 1 ? 2 : 1;
     renderBattle();
   });
-  document.getElementById('btnBigArena').addEventListener('click', () => {
-    state.bigArena = !state.bigArena;
-    document.getElementById('arenaStage').classList.toggle('big-arena-mode', state.bigArena);
+  const setFocusBattleMode = (enabled) => {
+    state.bigArena = Boolean(enabled);
+    document.body.classList.toggle('focus-battle-mode', state.bigArena);
+    document.getElementById('arenaStage')?.classList.toggle('big-arena-mode', state.bigArena);
+    const focusBtn = document.getElementById('btnFocusBattle');
+    if (focusBtn) {
+      focusBtn.textContent = state.bigArena ? '↙️ 縮小返回' : '🔍 放大專注對戰';
+    }
+    if (state.bigArena) {
+      document.getElementById('battleSettingsModal')?.classList.add('hidden');
+      switchCmdTab('moves');
+    }
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+  };
+
+  document.getElementById('btnFocusBattle')?.addEventListener('click', () => {
+    playSound('switch_ok');
+    setFocusBattleMode(!state.bigArena);
+  });
+  document.getElementById('btnExitFocusBattle')?.addEventListener('click', () => {
+    playSound('click');
+    setFocusBattleMode(false);
+  });
+  document.getElementById('btnStartFocusFromSettings')?.addEventListener('click', () => {
+    playSound('switch_ok');
+    setFocusBattleMode(true);
+  });
+
+  // v5.1 Battle Settings Modal Drawer
+  const settingsModal = document.getElementById('battleSettingsModal');
+  document.getElementById('btnOpenBattleSettings')?.addEventListener('click', () => {
+    playSound('click');
+    settingsModal?.classList.remove('hidden');
+  });
+  document.getElementById('btnCloseBattleSettings')?.addEventListener('click', () => {
+    settingsModal?.classList.add('hidden');
+  });
+  settingsModal?.addEventListener('click', (e) => {
+    if (e.target.id === 'battleSettingsModal') settingsModal.classList.add('hidden');
+  });
+  document.querySelectorAll('[data-close-settings="1"]').forEach((btn) => {
+    btn.addEventListener('click', () => settingsModal?.classList.add('hidden'));
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (settingsModal && !settingsModal.classList.contains('hidden')) {
+        settingsModal.classList.add('hidden');
+      } else if (state.bigArena) {
+        setFocusBattleMode(false);
+      }
+    }
   });
 
   document.getElementById('btnMode1v1').addEventListener('click', () => setBattleMode('1v1'));

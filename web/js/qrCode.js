@@ -301,6 +301,8 @@ export function renderQrSvg(text, sizePx = 220) {
   }
 }
 
+export const generateQrSvg = renderQrSvg;
+
 /**
  * Encode/Decode compact Team Share QR payloads (`PA3T:<base64url>`).
  */

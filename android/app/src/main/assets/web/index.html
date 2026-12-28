@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e11d48" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PokeArena 寶可夢親子對戰 v5.0</title>
+  <title>PokeArena 寶可夢親子對戰 v5.1</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
   <link rel="stylesheet" href="./styles/game.css" />
@@ -24,7 +24,7 @@
           <div class="brand-title-wrap">
             <h1 class="brand-title">
               <span>PokeArena 寶可夢親子對戰</span>
-              <span class="version-pill">v5.0</span>
+              <span class="version-pill">v5.1</span>
             </h1>
             <p class="brand-sub" id="deviceModeSub">Nintendo Switch 2 主機級親子競技場＋6 大寶可夢遊樂場</p>
           </div>
@@ -98,55 +98,37 @@
             </div>
 
             <div class="arena-content-layer">
-              <!-- Top Status Row -->
+              <!-- Top Status Row (Always visible; ultra-minimal 36px bar in Focus Mode) -->
               <div class="arena-topbar">
-                <div class="turn-banner-pill">
-                  <span id="turnDot" class="turn-pulse-dot"></span>
-                  <span id="turnBannerText" class="turn-label">輪到 爸爸 (P1) 出招！</span>
-                  <span id="crisisBadge" class="crisis-badge hidden">🚨 危機加速</span>
-                </div>
-                <div class="arena-quick-actions">
+                <div class="arena-topbar-left">
+                  <div class="turn-banner-pill">
+                    <span id="turnDot" class="turn-pulse-dot"></span>
+                    <span id="turnBannerText" class="turn-label">輪到 爸爸 (P1) 出招！</span>
+                    <span id="crisisBadge" class="crisis-badge hidden">🚨 危機加速</span>
+                  </div>
                   <span class="score-chip">
                     <span class="p1-num">爸 <span id="scoreP1">0</span></span>
                     <span style="opacity:.45">:</span>
                     <span class="p2-num">仔 <span id="scoreP2">0</span></span>
                   </span>
+                </div>
+                <div class="arena-quick-actions">
                   <button id="btnRestartBattle" type="button" class="stage-mini-btn restart-btn" title="保留現有精靈由頭再打 (快捷鍵 R)">🔁 重打</button>
-                  <button id="btnBigArena" type="button" class="stage-mini-btn" title="放大舞台精靈">🔍</button>
-                  <button id="btnSwitchTurn" type="button" class="stage-mini-btn" title="切換出招方 (Space)">🔄</button>
+                  <button id="btnExitFocusBattle" type="button" class="stage-mini-btn focus-exit-btn" title="退出放大專注模式並恢復完整選單 (Esc)">↙️ 縮小返回</button>
                 </div>
               </div>
 
-              <!-- Mode + Scene Picker + First-Turn Strip -->
-              <div class="arena-control-row">
-                <div class="control-group">
-                  <button id="btnOpenScenePicker" type="button" class="scene-badge-btn" title="切換 6 款動態對戰場景">
-                    <span id="currentSceneIcon">🏟️</span>
-                    <span id="currentSceneName">競技場</span>
-                    <span style="opacity:.75">▾</span>
-                  </button>
+              <!-- v5.1 Minimalist 1-Row Core Bar (Hidden automatically in Focus Battle Mode) -->
+              <div class="arena-control-row arena-core-bar">
+                <div class="core-mode-pills">
                   <button id="btnMode1v1" type="button" class="stage-mini-btn is-active">⚔️ 1v1</button>
                   <button id="btnMode3v3" type="button" class="stage-mini-btn">🏆 3v3</button>
-                  <button id="btnDuelOnline" type="button" class="stage-mini-btn" style="border-color:rgba(56,189,248,0.75);color:#7dd3fc;" title="免安裝 QR Code 雙機對戰（iPhone／Android 一掃即打）">📱 免安裝對戰</button>
-                  <button id="btnOpenDailyGym" type="button" class="stage-mini-btn" style="border-color:rgba(250,204,21,0.75);color:#fde047;" title="每日隨機 3 關道館館主挑戰賽">🏰 每日道館</button>
-                  <button id="btnOpenCoopRaid" type="button" class="stage-mini-btn" style="border-color:rgba(244,63,94,0.8);color:#fda4af;" title="2v2 父子聯手極巨／太晶協力討伐戰（支援單機同屏＋QR 雙機協力）">🐲 2v2討伐</button>
-                  <button id="btnOpenBattleTower" type="button" class="stage-mini-btn" style="border-color:rgba(52,211,153,0.8);color:#6ee7b7;" title="肉鴿無盡對戰塔：隨機租借隊＋三選一強化卡＋自動暫存">🗼 無盡塔</button>
-                  <button id="btnOpenWorkshop" type="button" class="stage-mini-btn" style="border-color:rgba(232,121,249,0.75);color:#f0abfc;" title="親子自訂專屬必殺技工坊">🎨 招式工坊</button>
-                  <button id="btnSpriteModeToggle" type="button" class="stage-mini-btn is-active" title="切換：🎬 動態精靈（Showdown 3D多格）／🖼️ 高清官方插畫">🎬 動態精靈</button>
-                  <button id="btnFacingToggle" type="button" class="stage-mini-btn" title="切換我方視角：👁️ 正面清晰動態 ／ 🕹️ 背向掌機動態">👁️ 正面</button>
-                  <button id="btnAiMode" type="button" class="stage-mini-btn" title="點擊切換：雙人 / 普通訓練家 / 道館館主 / 四天王">👨‍👦 雙人</button>
-                  <button id="btnHandicapMode" type="button" class="stage-mini-btn is-active" title="點擊切換親子平衡與讓賽模式">⚖️ 親子平衡</button>
-                  <button id="btnFairModeToggle" type="button" class="stage-mini-btn" title="公平競技模式：關閉時開啟親密度 Lv.3+ 動畫熱血彩蛋；開啟後停用彩蛋純靠實力！">💖 羈絆彩蛋:開</button>
-                  <button id="btnKidHintToggle" type="button" class="stage-mini-btn is-active" title="小朋友友善屬性剋制提示燈：喺招式右上角顯示 🔥 2× 絕佳 / ⚠️ 0.5× 微弱 / ❌ 無效">👶 剋制燈:開</button>
-                  <button id="btnWeatherCycle" type="button" class="stage-mini-btn">🌤️ 正常</button>
-                  <button id="btnOpenTypeChart" type="button" class="stage-mini-btn" style="border-color:rgba(250,204,21,0.55);color:#fef08a;" title="18 屬性相剋速查表 (快捷鍵 ?)">❓ 相剋表</button>
+                  <button id="btnOpenCoopRaid" type="button" class="stage-mini-btn core-raid-btn" title="2v2 父子聯手極巨／太晶協力討伐戰">🐲 2v2</button>
                 </div>
 
-                <div class="control-group">
-                  <button id="btnFirstDad" type="button" class="stage-mini-btn is-p1-active">爸先</button>
-                  <button id="btnFirstKid" type="button" class="stage-mini-btn">仔先</button>
-                  <button id="btnFirstRandom" type="button" class="stage-mini-btn">🎲</button>
-                </div>
+                <button id="btnOpenBattleSettings" type="button" class="stage-mini-btn core-settings-btn" title="展開場景、AI、規則、先攻與特別模式設定">⚙️ 對戰設定</button>
+
+                <button id="btnFocusBattle" type="button" class="focus-battle-cta" title="一鍵隱藏頂部選單，進入 100% 專注全屏劇院對戰！">🔍 放大專注對戰</button>
               </div>
 
               <!-- 2 Fighters Stage -->
@@ -170,7 +152,7 @@
                   <div class="fighter-identity">
                     <div class="fighter-name-row">
                       <span id="nameP1" class="fighter-name">噴火龍</span>
-                      <span id="typeBadgeP1" class="type-chip"></span>
+                      <span id="typeBadgeP1" class="type-chip" style="background:linear-gradient(135deg,#f97316,#dc2626);">🔥 火</span>
                     </div>
                     <div id="archetypeRowP1" class="archetype-meta-row"></div>
                     <div id="statusBadgesP1" class="status-pill-row"></div>
@@ -221,7 +203,7 @@
                   <div class="fighter-identity">
                     <div class="fighter-name-row">
                       <span id="nameP2" class="fighter-name">皮卡丘</span>
-                      <span id="typeBadgeP2" class="type-chip"></span>
+                      <span id="typeBadgeP2" class="type-chip" style="background:linear-gradient(135deg,#facc15,#d97706);">⚡ 電</span>
                     </div>
                     <div id="archetypeRowP2" class="archetype-meta-row"></div>
                     <div id="statusBadgesP2" class="status-pill-row"></div>
@@ -256,7 +238,7 @@
 
               <!-- Live Action Ticker -->
               <div id="lastActionBanner" class="action-ticker">
-                歡迎來到 PokeArena v5.0！Switch 2 主機級介面、全世代原版叫聲、一鍵離線預載、親子獎勵券與 6 大寶可夢遊樂場全面啟航！
+                歡迎來到 PokeArena v5.1！點擊「🔍 放大專注對戰」即可全屏劇院式開打！
               </div>
             </div>
           </div>
@@ -627,6 +609,68 @@
   </main>
 
   <!-- ==================== MODALS ==================== -->
+  <!-- v5.1 Battle Settings & Special Modes Drawer Modal -->
+  <div id="battleSettingsModal" class="modal-backdrop hidden">
+    <div class="modal-sheet battle-settings-sheet">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <h3 style="margin:0;font-size:16px;font-weight:900;">⚙️ 對戰設定與特別模式</h3>
+          <p style="margin:2px 0 0;font-size:11px;color:var(--text-muted);">場景、動態視覺、AI 難度、親子平衡、天氣、先攻及道館／無盡塔全部收納喺度</p>
+        </div>
+        <button id="btnCloseBattleSettings" type="button" class="hud-icon-btn">✕</button>
+      </div>
+
+      <div class="battle-settings-body no-scrollbar">
+        <div class="settings-section-card">
+          <div class="settings-section-label">⚔️ 特別對戰與工坊</div>
+          <div class="settings-btn-grid">
+            <button id="btnDuelOnline" type="button" class="settings-drawer-btn" data-close-settings="1" style="border-color:rgba(56,189,248,0.75);color:#7dd3fc;">📱 免安裝對戰</button>
+            <button id="btnOpenDailyGym" type="button" class="settings-drawer-btn" data-close-settings="1" style="border-color:rgba(250,204,21,0.75);color:#fde047;">🏰 每日道館</button>
+            <button id="btnOpenBattleTower" type="button" class="settings-drawer-btn" data-close-settings="1" style="border-color:rgba(52,211,153,0.8);color:#6ee7b7;">🗼 無盡塔</button>
+            <button id="btnOpenWorkshop" type="button" class="settings-drawer-btn" data-close-settings="1" style="border-color:rgba(232,121,249,0.75);color:#f0abfc;">🎨 招式工坊</button>
+            <button id="btnOpenTypeChart" type="button" class="settings-drawer-btn" data-close-settings="1" style="border-color:rgba(250,204,21,0.55);color:#fef08a;">❓ 18 屬性相剋表</button>
+          </div>
+        </div>
+
+        <div class="settings-section-card">
+          <div class="settings-section-label">🎨 場景、天氣與精靈視覺</div>
+          <div class="settings-btn-grid">
+            <button id="btnOpenScenePicker" type="button" class="settings-drawer-btn scene-badge-btn" data-close-settings="1">
+              <span id="currentSceneIcon">🏟️</span>
+              <span id="currentSceneName">競技場</span>
+              <span style="opacity:.75">▾</span>
+            </button>
+            <button id="btnSpriteModeToggle" type="button" class="settings-drawer-btn stage-mini-btn is-active">🎬 動態精靈</button>
+            <button id="btnFacingToggle" type="button" class="settings-drawer-btn stage-mini-btn">👁️ 正面</button>
+            <button id="btnWeatherCycle" type="button" class="settings-drawer-btn stage-mini-btn">🌤️ 正常</button>
+          </div>
+        </div>
+
+        <div class="settings-section-card">
+          <div class="settings-section-label">⚖️ 對手 AI、親子平衡與提示</div>
+          <div class="settings-btn-grid">
+            <button id="btnAiMode" type="button" class="settings-drawer-btn stage-mini-btn">👨‍👦 雙人</button>
+            <button id="btnHandicapMode" type="button" class="settings-drawer-btn stage-mini-btn is-active">⚖️ 親子平衡</button>
+            <button id="btnFairModeToggle" type="button" class="settings-drawer-btn stage-mini-btn">💖 羈絆彩蛋:開</button>
+            <button id="btnKidHintToggle" type="button" class="settings-drawer-btn stage-mini-btn is-active">👶 剋制燈:開</button>
+          </div>
+        </div>
+
+        <div class="settings-section-card">
+          <div class="settings-section-label">⚡ 先攻順序與換邊</div>
+          <div class="settings-btn-grid settings-btn-grid-4">
+            <button id="btnFirstDad" type="button" class="settings-drawer-btn stage-mini-btn is-p1-active">爸先</button>
+            <button id="btnFirstKid" type="button" class="settings-drawer-btn stage-mini-btn">仔先</button>
+            <button id="btnFirstRandom" type="button" class="settings-drawer-btn stage-mini-btn">🎲 隨機</button>
+            <button id="btnSwitchTurn" type="button" class="settings-drawer-btn stage-mini-btn" data-close-settings="1">🔄 換邊</button>
+          </div>
+        </div>
+
+        <button id="btnStartFocusFromSettings" type="button" class="sw2-btn-primary" style="width:100%;padding:12px;">🔍 開始專注全屏對戰</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 6-Scene Picker Modal -->
   <div id="sceneModal" class="modal-backdrop hidden">
     <div class="modal-sheet">

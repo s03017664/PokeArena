@@ -804,3 +804,450 @@
     grid-template-columns: 1.15fr 0.85fr;
   }
 }
+
+/* ============================================================================
+ * PokeArena v5.1 — Compact Normal Header, 1-Row Core Bar, Settings Drawer,
+ * Sprite/Type-Chip Safeguards & Focus Fullscreen Battle Mode
+ * ============================================================================ */
+
+/* Sprite & Type Badge Visibility Safeguards (Prevent WebView flex collapse or invisible text) */
+.fighter-avatar {
+  min-width: 82px;
+  min-height: 82px;
+  flex-shrink: 0;
+}
+
+.avatar-ring,
+.sprite-flip-wrap {
+  min-width: 100%;
+  min-height: 100%;
+  opacity: 1;
+}
+
+.poke-art-img,
+.battle-sprite-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  opacity: 1;
+  visibility: visible;
+  object-fit: contain;
+}
+
+.type-chip {
+  min-height: 18px;
+  line-height: 1.25;
+  color: #ffffff !important;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Compact Normal Mode Header so Battle Stage + 6 Moves fit without scrolling */
+.header-inner {
+  padding: 5px 10px 6px !important;
+  gap: 5px !important;
+}
+
+.brand-emblem {
+  width: 30px !important;
+  height: 30px !important;
+}
+
+.brand-title {
+  font-size: 13.5px !important;
+}
+
+@media (max-width: 679px) {
+  .brand-sub {
+    display: none !important;
+  }
+  .nav-tabs {
+    padding: 3px !important;
+    gap: 4px !important;
+  }
+  .nav-tab-btn {
+    padding: 5px 3px !important;
+    font-size: 10px !important;
+  }
+  .battle-primary-col {
+    height: calc(100dvh - 96px);
+    min-height: 520px;
+    gap: 6px;
+  }
+  .arena-stage {
+    padding: 7px 8px 6px;
+  }
+  .fighter-card {
+    padding: 6px 7px;
+  }
+  .fighter-avatar {
+    width: 78px;
+    height: 78px;
+    min-width: 78px;
+    min-height: 78px;
+  }
+  .action-ticker {
+    margin-top: 5px;
+    padding: 4px 8px;
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+/* Top Status Bar Left Cluster & Focus Exit Button */
+.arena-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+
+.focus-exit-btn {
+  display: none;
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.9), rgba(225, 29, 72, 0.92)) !important;
+  border-color: rgba(254, 205, 211, 0.78) !important;
+  color: #ffffff !important;
+  font-weight: 900 !important;
+  box-shadow: 0 3px 12px rgba(244, 63, 94, 0.42);
+}
+
+/* Minimalist 1-Row Core Bar (Normal Mode) */
+.arena-core-bar {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap !important;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.core-mode-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.core-raid-btn {
+  border-color: rgba(244, 63, 94, 0.72) !important;
+  color: #fda4af !important;
+}
+
+.core-settings-btn {
+  padding: 5px 10px !important;
+  border-radius: 999px !important;
+  background: rgba(15, 23, 42, 0.86) !important;
+  border: 1px solid rgba(148, 163, 184, 0.45) !important;
+  color: #e2e8f0 !important;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.focus-battle-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #00e5ff 0%, #3b82f6 52%, #facc15 100%);
+  color: #070b18;
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 4px 16px rgba(0, 229, 255, 0.44);
+  transition: transform 0.2s var(--sw2-spring), box-shadow 0.2s ease;
+}
+
+.focus-battle-cta:hover {
+  transform: translateY(-1px) scale(1.03);
+  box-shadow: 0 6px 20px rgba(0, 229, 255, 0.62);
+}
+
+.focus-battle-cta:active {
+  transform: scale(0.94);
+}
+
+@media (max-width: 400px) {
+  .arena-core-bar {
+    gap: 4px;
+  }
+  .core-mode-pills .stage-mini-btn {
+    padding: 4px 6px;
+    font-size: 10px;
+  }
+  .core-settings-btn {
+    padding: 4px 8px !important;
+    font-size: 10px !important;
+  }
+  .focus-battle-cta {
+    padding: 5px 9px;
+    font-size: 10.5px;
+  }
+}
+
+/* ==================== v5.1 BATTLE SETTINGS DRAWER MODAL ==================== */
+.battle-settings-sheet {
+  max-width: 520px;
+}
+
+.battle-settings-body {
+  padding: 12px 14px 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-section-card {
+  border-radius: 16px;
+  padding: 10px 11px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-section-label {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: var(--sw2-cyan);
+  letter-spacing: 0.02em;
+}
+
+.settings-btn-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.settings-btn-grid-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.settings-drawer-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 8px !important;
+  border-radius: 12px !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  background: rgba(15, 23, 42, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #f1f5f9;
+  text-align: center;
+  min-height: 38px;
+}
+
+/* ============================================================================
+ * NEW: FOCUS FULLSCREEN BATTLE MODE (🔍 放大專注對戰模式)
+ * 3-Layer Zero-Scroll Theater:
+ *   1. ~36px minimal top bar (Turn + Score | Restart + Exit)
+ *   2. ~53% huge theater battle stage (Big animated sprites + HP/SP + 1-line ticker)
+ *   3. ~42% full bottom command deck (All 6 big move buttons, zero scroll!)
+ * ============================================================================ */
+body.focus-battle-mode {
+  overflow: hidden;
+}
+
+body.focus-battle-mode .game-header,
+body.focus-battle-mode .arena-core-bar,
+body.focus-battle-mode .battle-desktop-sidebar {
+  display: none !important;
+}
+
+body.focus-battle-mode .app-main {
+  max-width: 100%;
+  height: 100dvh;
+  padding: 4px 6px 6px;
+  overflow: hidden;
+}
+
+body.focus-battle-mode .battle-workspace {
+  grid-template-columns: minmax(0, 1fr) !important;
+  height: 100%;
+  gap: 0;
+}
+
+body.focus-battle-mode .battle-primary-col {
+  height: 100% !important;
+  min-height: 0 !important;
+  gap: 6px;
+}
+
+body.focus-battle-mode .arena-shell {
+  flex: 1 1 54%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+body.focus-battle-mode .arena-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px 6px;
+  min-height: 0;
+}
+
+body.focus-battle-mode .arena-content-layer {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 0;
+}
+
+body.focus-battle-mode .arena-topbar {
+  min-height: 34px;
+  max-height: 38px;
+  margin-bottom: 4px;
+  flex-shrink: 0;
+}
+
+body.focus-battle-mode .focus-exit-btn {
+  display: inline-flex !important;
+}
+
+body.focus-battle-mode .fighters-grid {
+  flex: 1;
+  min-height: 0;
+  gap: 8px;
+  align-items: stretch;
+}
+
+body.focus-battle-mode .fighter-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 7px 8px;
+  min-height: 0;
+}
+
+body.focus-battle-mode .sprite-stage-box {
+  flex: 1;
+  min-height: 98px;
+  padding: 2px 0;
+}
+
+body.focus-battle-mode .fighter-avatar {
+  width: 118px !important;
+  height: 118px !important;
+  min-width: 118px;
+  min-height: 118px;
+}
+
+body.focus-battle-mode .fighter-name {
+  font-size: 15px;
+}
+
+body.focus-battle-mode .archetype-meta-row {
+  display: none;
+}
+
+body.focus-battle-mode .status-pill-row {
+  min-height: 0;
+  margin-top: 2px;
+}
+
+body.focus-battle-mode .action-ticker {
+  margin-top: 4px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+}
+
+body.focus-battle-mode .command-deck {
+  flex: 0 0 42%;
+  min-height: 248px;
+  padding: 7px 9px;
+}
+
+body.focus-battle-mode .command-deck-head {
+  margin-bottom: 5px;
+}
+
+body.focus-battle-mode .cmd-panel {
+  gap: 5px;
+}
+
+body.focus-battle-mode .normal-moves-grid,
+body.focus-battle-mode .ult-moves-grid {
+  gap: 6px;
+}
+
+body.focus-battle-mode .move-btn {
+  padding: 7px 9px;
+  min-height: 48px;
+}
+
+/* Samsung Galaxy Z Fold 7 Unfolded (884x1104) & Wide Screen Theater Mode */
+@media (min-width: 680px) {
+  body.focus-battle-mode .app-main {
+    padding: 8px 14px 10px;
+  }
+
+  body.focus-battle-mode .arena-shell {
+    flex: 1 1 58%;
+  }
+
+  body.focus-battle-mode .arena-stage {
+    padding: 10px 18px 10px;
+  }
+
+  body.focus-battle-mode .fighters-grid {
+    gap: 18px;
+    max-width: 1120px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  body.focus-battle-mode .fighter-card {
+    padding: 12px 16px;
+  }
+
+  body.focus-battle-mode .fighter-avatar {
+    width: 176px !important;
+    height: 176px !important;
+    min-width: 176px;
+    min-height: 176px;
+  }
+
+  body.focus-battle-mode .fighter-name {
+    font-size: 20px;
+  }
+
+  body.focus-battle-mode .command-deck {
+    flex: 0 0 38%;
+    min-height: 230px;
+    padding: 10px 14px;
+  }
+
+  body.focus-battle-mode .normal-moves-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  body.focus-battle-mode .ult-moves-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  body.focus-battle-mode .move-btn {
+    padding: 10px 12px;
+    min-height: 62px;
+  }
+}

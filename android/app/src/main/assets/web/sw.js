@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pokearena-v5.0-core-v5';
+const CACHE_NAME = 'pokearena-v5.1-core-v51';
 const OFFLINE_PACK_CACHE = 'pokearena-offline-v5';
 const CORE_ASSETS = [
   './',
@@ -70,29 +70,39 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first for Pokemon official artwork, animated sprites & official cries CDN (offline resilience)
+  // Network-first pass-through for external Pokemon sprites, artwork & cries CDNs
+  // Never intercept/cache failed external image requests; only cache when response.ok
   if (
     url.hostname.includes('assets.pokemon.com') ||
     url.hostname.includes('jsdelivr.net') ||
-    url.hostname.includes('githubusercontent.com')
+    url.hostname.includes('githubusercontent.com') ||
+    url.hostname.includes('pokemonshowdown.com')
   ) {
     event.respondWith(
       (async () => {
-        const offlineCache = await caches.open(OFFLINE_PACK_CACHE);
-        const preloaded = await offlineCache.match(req);
-        if (preloaded) return preloaded;
-        const artCache = await caches.open('pokearena-art-v2');
-        const cached = await artCache.match(req);
-        if (cached) return cached;
         try {
           const resp = await fetch(req);
-          if (resp && resp.ok) artCache.put(req, resp.clone());
+          if (resp && resp.ok) {
+            const artCache = await caches.open('pokearena-art-v2');
+            artCache.put(req, resp.clone()).catch(() => {});
+          }
           return resp;
         } catch (err) {
-          return cached || Response.error();
+          const offlineCache = await caches.open(OFFLINE_PACK_CACHE);
+          const preloaded = await offlineCache.match(req);
+          if (preloaded) return preloaded;
+          const artCache = await caches.open('pokearena-art-v2');
+          const cached = await artCache.match(req);
+          if (cached) return cached;
+          return fetch(req);
         }
       })()
     );
+    return;
+  }
+
+  // Never intercept other cross-origin requests
+  if (url.origin !== self.location.origin) {
     return;
   }
 

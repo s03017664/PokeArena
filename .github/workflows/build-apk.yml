@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "GitHub Release Tag (e.g. v5.0)"
+        description: "GitHub Release Tag (e.g. v5.1)"
         required: false
-        default: "v5.0"
+        default: "v5.1"
 
 permissions:
   contents: write
@@ -125,7 +125,11 @@ jobs:
 
             - **Android 套件 ID**：`com.ngpaklam.pokearena`（已用固定 Keystore 簽署，可直接覆蓋舊版無痛更新，完整保留隊伍與戰績！）
             - **直接下載安裝**：撳下方 Assets 入面嘅 **`${{ steps.version.outputs.apk_filename }}`** 即可安裝落手機。
-            - **核心亮點 (v5.0 Switch 2 主機級介面大翻新＋6 大寶可夢親子遊樂場)**：
+            - **v5.1 實機重點修復與介面大執靚**：
+              - 🐉 徹底修復 Android APK 真機寶可夢動態精靈圖片空白與屬性膠囊標籤空白問題（修正 ES 模組匯入衝突、強化 Android WebView 標準 Chrome Mobile UA／圖片載入設定、優化 Service Worker 外網圖床直通策略及多層動態 GIF 備援鏈）
+              - 🔍 全新「一鍵放大專注對戰模式」：一鍵隱藏頂部標題列、分頁欄與設定列，進入 3 層劇院全屏對戰（極簡頂部比分條＋超大動態精靈舞台＋底部 6 招免掃操控區），支援直版手機與 Galaxy Z Fold 7 展開寬屏
+              - ⚙️ 全新「對戰設定」摺疊抽屜：將原本 5 排 20+ 零散按鈕整齊收納，一般對戰畫面清爽俐落，開打開機一眼睇晒舞台同 6 招
+            - **完整保留 v5.0 Switch 2 主機級介面與 6 大寶可夢親子遊樂場**：
               - 🎮 Nintendo Switch 2 次世代主機遊戲大廳美學（深空 OLED 漸變、玻璃擬態高光、5 大主分頁、彈簧微互動、Fold 7 雙欄大銀幕與鍵盤方向鍵導覽）
               - 🔊 全世代原版寶可夢叫聲（PokéAPI 雙 CDN 鏡像＋離線快取＋iOS/Safari 柔和合成音效自動降級）
               - ✈️ 離線資源包「一鍵預載」（背景快取 155+ 熱門／御三家／神獸動態 GIF、高清圖與叫聲，搭飛機高鐵零破圖）

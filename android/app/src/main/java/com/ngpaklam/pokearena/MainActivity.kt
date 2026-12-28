@@ -276,6 +276,9 @@ class MainActivity : ComponentActivity() {
                 javaScriptEnabled = true
                 domStorageEnabled = true
                 databaseEnabled = true
+                loadsImagesAutomatically = true
+                blockNetworkImage = false
+                mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                 mediaPlaybackRequiresUserGesture = false
                 allowFileAccess = false
                 allowContentAccess = true
@@ -284,6 +287,7 @@ class MainActivity : ComponentActivity() {
                 loadWithOverviewMode = true
                 builtInZoomControls = false
                 displayZoomControls = false
+                userAgentString = "Mozilla/5.0 (Linux; Android 15; SM-F966B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.200 Mobile Safari/537.36"
             }
 
             addJavascriptInterface(nativeBridge, "PokeArenaNative")

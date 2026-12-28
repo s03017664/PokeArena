@@ -38,11 +38,11 @@ export function getBattleSpriteChain(dexId, { visualMode = 'animated', facing = 
   const shinySeg = isShiny ? 'shiny/' : '';
   const staticChain = [];
 
+  staticChain.push(`${HOME_CDN}/${shinySeg}${idNum}.png`);
   if (!isShiny && idNum >= 1 && idNum <= 1025) {
     const pad3 = String(idNum).padStart(3, '0');
     staticChain.push(`https://assets.pokemon.com/assets/cms2/img/pokedex/full/${pad3}.png`);
   }
-  staticChain.push(`${HOME_CDN}/${shinySeg}${idNum}.png`);
   staticChain.push(`${ART_CDN_1}/${shinySeg}${idNum}.png`);
   staticChain.push(`${ART_CDN_2}/${shinySeg}${idNum}.png`);
   if (isShiny) {
@@ -161,7 +161,7 @@ export function renderBattleStageAvatarHtml(pkmn, fighterState, opts = {}) {
   const ballSvg = `<svg viewBox="0 0 100 100" class="poke-art-img" aria-label="${pkmn.name}"><circle cx="50" cy="50" r="44" fill="#e11d48" stroke="#0f172a" stroke-width="6"/><path d="M6 50 H94 A44 44 0 0 1 6 50 Z" fill="#f8fafc"/><line x1="6" y1="50" x2="94" y2="50" stroke="#0f172a" stroke-width="7"/><circle cx="50" cy="50" r="14" fill="#ffffff" stroke="#0f172a" stroke-width="6"/></svg>`;
 
   const imgTag = chain.length
-    ? `<img src="${firstUrl}" data-urls="${chain.join('|')}" data-fb="0" data-battle-sprite="1" data-is-animated-gif="${startsAsGif ? '1' : '0'}" alt="${pkmn.name}" class="poke-art-img battle-sprite-img ${motionCls} ${scaleCls}" onerror="window.handlePokeImgError(this)" /><span style="display:none">${ballSvg}</span>`
+    ? `<img src="${firstUrl}" data-urls="${chain.join('|')}" data-fb="0" data-battle-sprite="1" data-is-animated-gif="${startsAsGif ? '1' : '0'}" alt="${pkmn.name}" class="poke-art-img battle-sprite-img ${motionCls} ${scaleCls}" loading="eager" decoding="async" onerror="window.handlePokeImgError(this)" /><span style="display:none">${ballSvg}</span>`
     : ballSvg;
 
   return `

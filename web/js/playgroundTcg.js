@@ -10,7 +10,7 @@ import { getBattleSpriteChain } from './spriteEngine.js';
 import { playSound, speakText } from './audio.js';
 import { playPokemonCry } from './pokemonCry.js';
 import { spendGymCoins, awardGymCoins } from './rewardsVault.js';
-import { generateQrSvg } from './qrCode.js';
+import { renderQrSvg } from './qrCode.js';
 import { triggerHaptic } from './storage.js';
 
 const TCG_PACKS = [
@@ -324,7 +324,7 @@ export function createPlaygroundTcgController({ saveData, syncSave, showToast })
       const c = saveData.tcgCards[tradeQrCardKey];
       const payload = `PA5C:${c.dexId}|${c.rarity}|${c.shiny ? '1' : '0'}|${encodeURIComponent(c.name)}`;
       let svg = '';
-      try { svg = generateQrSvg(payload, 176); } catch {}
+      try { svg = renderQrSvg(payload, 176); } catch {}
       qrBox.innerHTML = `
         <div style="display:inline-block;padding:8px;background:#fff;border-radius:16px;">${svg}</div>
         <div style="font-size:11px;color:#7dd3fc;margin-top:6px;word-break:break-all;">${payload}</div>

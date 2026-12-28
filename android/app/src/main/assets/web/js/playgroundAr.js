@@ -243,7 +243,7 @@ export function createPlaygroundArController({ saveData, syncSave, showToast, tr
           </div>
 
           <div id="arPkmnLayer" class="ar-pkmn-layer" style="left:${mode === 'photo' ? photo.xPct : 50}%;top:${mode === 'photo' ? photo.yPct : 46}%;transform:translate(-50%,-50%) scale(${mode === 'photo' ? photo.scale : 1});">
-            <img id="arPkmnImg" crossorigin="anonymous" src="${spriteUrls[0]}" data-urls="${spriteUrls.join('|')}" data-fb="0" onerror="window.handlePokeImgError(this)" style="width:136px;height:136px;object-fit:contain;transform:${mode === 'photo' && photo.flipped ? 'scaleX(-1)' : 'none'};" alt="${targetName}" />
+            <img id="arPkmnImg" src="${spriteUrls[0]}" data-urls="${spriteUrls.join('|')}" data-fb="0" onerror="window.handlePokeImgError(this)" style="width:136px;height:136px;object-fit:contain;transform:${mode === 'photo' && photo.flipped ? 'scaleX(-1)' : 'none'};" alt="${targetName}" />
             <div class="ar-pkmn-shadow"></div>
             <span style="font-size:11.5px;font-weight:900;padding:2px 10px;border-radius:999px;background:rgba(7,11,24,0.75);color:#fde047;margin-top:4px;">
               ${targetName}${mode === 'catch' && wildTarget.legendary ? ' 👑傳說' : ''}
