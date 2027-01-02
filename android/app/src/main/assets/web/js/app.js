@@ -2227,7 +2227,7 @@ async function syncAllLatestDex(forceRefresh = false) {
     const parsed = [];
     rows.forEach((p) => {
       const slug = (p.name || '').toLowerCase();
-      if (slug.includes('-totem') || slug.includes('-cap') || slug.includes('-cosplay')) return;
+      if (slug.includes('-cap') || slug.includes('-cosplay')) return;
       const zhName = pickZhName(p.pokemonspecy?.pokemonspeciesnames, p.name);
       const types = (p.pokemontypes || []).map((pt) => pt.type?.name).filter(Boolean);
       const info = classifyPokemonForm(p, parentMap, zhName);

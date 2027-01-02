@@ -44,6 +44,7 @@ export function translateFormSlugZh(slug, zhBaseName) {
   if (s.includes('-eternamax')) return `無極巨化${zhBaseName}`;
   if (s.includes('-ash')) return `小智版${zhBaseName}`;
   if (s.includes('-primal')) return `原始${zhBaseName}`;
+  if (s.includes('-totem')) return `霸主${s.includes('-alola') ? '阿羅拉' : ''}${zhBaseName} (阿羅拉霸主)`;
   if (s.includes('-alola')) return `阿羅拉${zhBaseName}`;
   if (s.includes('-galar')) return `伽勒爾${zhBaseName}`;
   if (s.includes('-hisui')) return `洗翠${zhBaseName}`;
@@ -291,7 +292,7 @@ export async function fetchPokemonEncyclopedia(dexId, dexAllEntries = [], force 
     const forms = (sp.pokemons || [])
       .filter((fp) => {
         const s = (fp.name || '').toLowerCase();
-        return !s.includes('-totem') && !s.includes('-cap') && !s.includes('-cosplay');
+        return !s.includes('-cap') && !s.includes('-cosplay');
       })
       .map((fp) => ({
         id: fp.id,

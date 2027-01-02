@@ -817,6 +817,10 @@ export function classifyPokemonForm(p, parentMap, zhBaseName) {
     else if (slug.includes('-cornerstone')) sub = '礎石面具';
     return { formCategory: 'tera', formBadge: '💎 太晶化', displayName: `${zhBaseName} (${sub})` };
   }
+  if (slug.includes('-totem')) {
+    const alolaTag = slug.includes('-alola') ? '阿羅拉' : '';
+    return { formCategory: 'special', formBadge: '👑 阿羅拉霸主', displayName: `霸主${alolaTag}${zhBaseName} (阿羅拉霸主)` };
+  }
   if (slug.includes('-alola')) return { formCategory: 'regional', formBadge: '🌍 阿羅拉形態', displayName: `阿羅拉${zhBaseName}` };
   if (slug.includes('-galar')) return { formCategory: 'regional', formBadge: '🌍 伽勒爾形態', displayName: `伽勒爾${zhBaseName}` };
   if (slug.includes('-hisui')) return { formCategory: 'regional', formBadge: '🌍 洗翠形態', displayName: `洗翠${zhBaseName}` };
