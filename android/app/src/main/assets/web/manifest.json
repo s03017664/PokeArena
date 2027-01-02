@@ -1,8 +1,8 @@
 {
   "id": "com.ngpaklam.pokearena",
-  "name": "PokeArena 寶可夢親子對戰 v5.6",
-  "short_name": "PokeArena v5.6",
-  "description": "Nintendo Switch 2 主機級寶可夢親子對戰與遊樂場 v5.6 — 100% 全世代 1,025+ 物種與 1,350+ 獨立大圖形態圖庫、每形態專屬種族值與簡介、完整進化鏈！",
+  "name": "PokeArena 寶可夢親子對戰 v5.7",
+  "short_name": "PokeArena v5.7",
+  "description": "Nintendo Switch 2 主機級寶可夢親子對戰與遊樂場 v5.7 — 動畫劇情綽號別名搜尋（池塘霸主／羊駝／海神）、阿羅拉霸主形態全收錄＋全世代大圖圖庫！",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
