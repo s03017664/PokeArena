@@ -51,6 +51,11 @@ export function translateFormSlugZh(slug, zhBaseName) {
   if (s.includes('-crowned')) return s.includes('zacian') ? `${zhBaseName} (劍之王)` : `${zhBaseName} (盾之王)`;
   if (s.includes('-school')) return `${zhBaseName} (魚群形態)`;
   if (s.includes('-solo')) return `${zhBaseName} (單獨形態)`;
+  if (s.includes('-zen')) return `${zhBaseName} (達摩模式)`;
+  if (s.includes('-baile')) return `${zhBaseName} (熱辣熱辣風格)`;
+  if (s.includes('-pom-pom')) return `${zhBaseName} (啪滋啪滋風格)`;
+  if (s.includes('-pau')) return `${zhBaseName} (呼拉呼拉風格)`;
+  if (s.includes('-sensu')) return `${zhBaseName} (輕盈輕盈風格)`;
   if (s.includes('-terastal')) return `${zhBaseName} (太晶形態)`;
   if (s.includes('-stellar')) return `${zhBaseName} (星晶形態)`;
   if (s.includes('-wellspring')) return `${zhBaseName} (水井面具)`;
@@ -67,8 +72,8 @@ export function translateFormSlugZh(slug, zhBaseName) {
   if (s.includes('-50')) return `${zhBaseName} (50% 形態)`;
   if (s.includes('-rapid-strike')) return `${zhBaseName} (連擊流)`;
   if (s.includes('-single-strike')) return `${zhBaseName} (一擊流)`;
-  if (s.includes('-dusk')) return `${zhBaseName} (黃昏形態)`;
-  if (s.includes('-dawn')) return `${zhBaseName} (拂曉形態)`;
+  if (s.includes('-dusk')) return s.includes('necrozma') ? `${zhBaseName} (黃昏之鬃)` : `${zhBaseName} (黃昏形態)`;
+  if (s.includes('-dawn')) return s.includes('necrozma') ? `${zhBaseName} (拂曉之翼)` : `${zhBaseName} (拂曉形態)`;
   if (s.includes('-midnight')) return `${zhBaseName} (黑夜形態)`;
   if (s.includes('-midday')) return `${zhBaseName} (白晝形態)`;
   if (s.includes('-ultra')) return `究極${zhBaseName}`;
@@ -290,7 +295,7 @@ export async function fetchPokemonEncyclopedia(dexId, dexAllEntries = [], force 
       })
       .map((fp) => ({
         id: fp.id,
-        name: fp.is_default ? zhName : translateFormSlugZh(fp.name, zhName),
+        name: fp.is_default && !fp.name.includes('-solo') ? zhName : translateFormSlugZh(fp.name, zhName),
         isDefault: Boolean(fp.is_default),
         types: (fp.pokemontypes || []).map((t) => t.type?.name).filter(Boolean)
       }));
@@ -382,15 +387,27 @@ export function renderEncyclopediaAndEvoHtml(enc, { currentDexId, expanded = fal
 
     const formsRow = specialForms.length > 1
       ? `
-        <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border-subtle);">
-          <div style="font-size:10.5px;font-weight:900;color:var(--text-muted);margin-bottom:5px;">✨ 同物種特別形態（點擊即時切換查招與百科）</div>
-          <div class="filter-pill-row no-scrollbar">
-            ${specialForms.map((fm) => `
-              <button type="button" class="filter-pill evo-form-chip ${fm.id === currentDexId ? 'is-active' : ''}" data-evo-id="${fm.id}" data-evo-name="${fm.name}" style="display:inline-flex;align-items:center;gap:5px;padding:4px 9px;font-size:11px;">
-                <span style="width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;">${renderPokemonImgHtml(fm.id, fm.name, 'w-full h-full')}</span>
-                <span>${fm.name}</span>
-              </button>
-            `).join('')}
+        <div style="margin-top:9px;padding-top:9px;border-top:1px dashed var(--border-subtle);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong style="font-size:11.5px;color:#f0abfc;">🖼️ 全部形態圖庫（共 ${specialForms.length} 種形態 · 點擊即換大圖與專屬數值）</strong>
+          </div>
+          <div class="forms-visual-gallery no-scrollbar">
+            ${specialForms.map((fm) => {
+              const fmActive = fm.id === currentDexId;
+              const fmTypes = (fm.types && fm.types.length ? fm.types : enc.types || ['normal'])
+                .map((tk) => `<span class="type-chip" style="background:${getTypeMeta(tk).grad};font-size:8.5px;padding:1px 5px;">${getTypeMeta(tk).icon}${getTypeMeta(tk).name}</span>`)
+                .join('');
+              return `
+                <button type="button" class="form-gallery-card ${fmActive ? 'is-current' : ''}" data-evo-id="${fm.id}" data-evo-name="${fm.name}">
+                  <div class="form-gallery-art">
+                    ${renderPokemonImgHtml(fm.id, fm.name, 'w-full h-full')}
+                  </div>
+                  <span class="form-gallery-name">${fm.name}</span>
+                  <div style="display:flex;gap:3px;flex-wrap:wrap;justify-content:center;">${fmTypes}</div>
+                  ${fmActive ? '<span class="evo-now-tag">檢視中</span>' : ''}
+                </button>
+              `;
+            }).join('')}
           </div>
         </div>
       `
@@ -443,27 +460,29 @@ export function renderEncyclopediaAndEvoHtml(enc, { currentDexId, expanded = fal
     <div class="encyc-card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-          <strong style="font-size:12px;color:#fde047;">📖 背景簡介與生態資料</strong>
+          <strong style="font-size:12px;color:#fde047;">📖 ${enc.displayName} · 專屬數值與背景小百科</strong>
           <span style="font-size:10.5px;color:var(--text-muted);">${enc.genus} · ${enc.generation}</span>
         </div>
-        <div style="display:flex;align-items:center;gap:5px;">
-          <button type="button" class="stage-mini-btn btn-speak-lore" data-lore-text="${(enc.displayName + '，' + enc.genus + '，' + enc.generation + '。' + enc.flavorText).replace(/"/g, '&quot;')}" style="border-color:rgba(250,204,21,0.65);color:#fef08a;">🔊 朗讀背景故事</button>
+        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+          <button type="button" class="stage-mini-btn btn-deploy-form" data-deploy-id="${currentDexId}" data-deploy-name="${enc.displayName}" style="background:linear-gradient(135deg,#0ea5e9,#2563eb);border-color:rgba(125,211,252,0.85);color:#fff;font-weight:900;">⚔️ 派呢個形態上場</button>
+          <button type="button" class="stage-mini-btn btn-speak-lore" data-lore-text="${(enc.displayName + '，' + enc.genus + '，' + enc.generation + '。' + enc.flavorText).replace(/"/g, '&quot;')}" style="border-color:rgba(250,204,21,0.65);color:#fef08a;">🔊 朗讀故事</button>
           <button type="button" class="stage-mini-btn btn-toggle-encyc">${expanded ? '收合 ▲' : '展開六圍／弱點 ▾'}</button>
         </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;margin-top:6px;">
+        <span class="cost-pill">📏 身高 ${enc.heightM} m</span>
+        <span class="cost-pill">⚖️ 體重 ${enc.weightKg} kg</span>
+        <span class="cost-pill" style="border-color:#38bdf8;color:#7dd3fc;">📊 種族值 ${st.bst}</span>
+        <span style="font-weight:800;color:var(--text-muted);">特性：</span>${abilitiesHtml}
       </div>
 
       <p style="margin:6px 0 0;font-size:12px;color:var(--text-secondary);line-height:1.55;">${enc.flavorText}</p>
 
       <div class="encyc-expanded-body ${expanded ? '' : 'hidden'}" style="margin-top:9px;padding-top:9px;border-top:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:8px;">
-        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;">
-          <span class="cost-pill">📏 身高 ${enc.heightM} m</span>
-          <span class="cost-pill">⚖️ 體重 ${enc.weightKg} kg</span>
-          <span style="font-weight:800;color:var(--text-muted);">特性：</span>${abilitiesHtml}
-        </div>
-
         <div>
           <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:900;margin-bottom:4px;">
-            <span>📊 六圍種族值</span>
+            <span>📊 本形態六圍種族值</span>
             <span style="color:#fde047;">總和 BST ${st.bst}</span>
           </div>
           <div class="stat-mini-grid">${statRows}</div>

@@ -45,6 +45,7 @@ export function getBattleSpriteChain(dexId, { visualMode = 'animated', facing = 
   }
   staticChain.push(`${ART_CDN_1}/${shinySeg}${idNum}.png`);
   staticChain.push(`${ART_CDN_2}/${shinySeg}${idNum}.png`);
+  staticChain.push(`https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/${shinySeg}${idNum}.png`);
   if (isShiny) {
     staticChain.push(`${ART_CDN_1}/${idNum}.png`);
   }

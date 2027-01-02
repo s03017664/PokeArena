@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e11d48" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>PokeArena 寶可夢親子對戰 v5.5</title>
+  <title>PokeArena 寶可夢親子對戰 v5.6</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
   <link rel="stylesheet" href="./styles/game.css" />
@@ -93,7 +93,7 @@
           <div class="brand-title-wrap">
             <h1 class="brand-title">
               <span>PokeArena 寶可夢親子對戰</span>
-              <span class="version-pill">v5.5</span>
+              <span class="version-pill">v5.6</span>
             </h1>
             <p class="brand-sub" id="deviceModeSub">Nintendo Switch 2 主機級親子競技場＋6 大寶可夢遊樂場</p>
           </div>
@@ -307,7 +307,7 @@
 
               <!-- Live Action Ticker -->
               <div id="lastActionBanner" class="action-ticker">
-                歡迎來到 PokeArena v5.5！招式速查升級完整雙向進化鏈、粵語同音模糊搜尋與背景小百科！
+                歡迎來到 PokeArena v5.6！終極全世代＋全形態大圖圖庫、專屬種族值簡介與雙向進化鏈全面就緒！
               </div>
             </div>
           </div>
@@ -520,13 +520,19 @@
 
             <div id="dexFormFilters" class="filter-pill-row no-scrollbar">
               <button type="button" data-dexform="all" class="filter-pill dex-form-btn is-active">🌟 全部</button>
-              <button type="button" data-dexform="basic" class="filter-pill dex-form-btn">🥚 基礎</button>
-              <button type="button" data-dexform="stage1" class="filter-pill dex-form-btn">⬆️ 一階</button>
-              <button type="button" data-dexform="stage2" class="filter-pill dex-form-btn">⏫ 二階</button>
-              <button type="button" data-dexform="mega" class="filter-pill dex-form-btn">🧬 Mega</button>
-              <button type="button" data-dexform="gmax" class="filter-pill dex-form-btn">⚡ 超極巨</button>
-              <button type="button" data-dexform="tera" class="filter-pill dex-form-btn">💎 太晶化</button>
-              <button type="button" data-dexform="regional" class="filter-pill dex-form-btn">🌍 地區</button>
+              <button type="button" data-dexform="baseEvo" class="filter-pill dex-form-btn">🥚 基礎／進化</button>
+              <button type="button" data-dexform="mega" class="filter-pill dex-form-btn">🧬 超級進化 Mega</button>
+              <button type="button" data-dexform="gmax" class="filter-pill dex-form-btn">⚡ 超極巨化</button>
+              <button type="button" data-dexform="tera" class="filter-pill dex-form-btn">💎 太晶／星晶</button>
+              <button type="button" data-dexform="regional" class="filter-pill dex-form-btn">🌍 地區形態</button>
+              <button type="button" data-dexform="special" class="filter-pill dex-form-btn">🔄 特殊變身形態</button>
+              <button type="button" data-dexform="legendary" class="filter-pill dex-form-btn">👑 傳說／幻獸</button>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:2px 2px 0;">
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:900;color:var(--sw2-cyan);cursor:pointer;">
+                <input id="chkDexExpandForms" type="checkbox" checked style="accent-color:#00e5ff;width:15px;height:15px;" />
+                <span>🖼️ 展開顯示全部形態卡片（如弱丁魚魚群、Mega X/Y 獨立顯示大圖）</span>
+              </label>
             </div>
             <div id="dexTypeFilters" class="filter-pill-row no-scrollbar"></div>
           </div>

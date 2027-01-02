@@ -6,7 +6,7 @@
 const DB_NAME = 'PokeArenaDexDB';
 const DB_VERSION = 2;
 const STORE_NAME = 'dex_cache';
-const CACHE_KEY = 'full_dex_v2';
+const CACHE_KEY = 'full_dex_v56';
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 function openDb() {

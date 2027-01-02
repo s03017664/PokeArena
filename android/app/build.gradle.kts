@@ -14,8 +14,8 @@ android {
         applicationId = "com.ngpaklam.pokearena"
         minSdk = 26
         targetSdk = 35
-        versionCode = 505
-        versionName = "5.5"
+        versionCode = 506
+        versionName = "5.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

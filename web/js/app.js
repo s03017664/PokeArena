@@ -233,6 +233,7 @@ const state = {
   dexSynced: false,
   dexSyncing: false,
   dexFormFilter: 'all',
+  dexExpandForms: true,
   dexFilter: 'all',
   dexSearch: '',
   dexPageLimit: 36,
@@ -2439,6 +2440,16 @@ function renderDexDetailPane(entry) {
     if (!enc || state.selectedDexId !== entry.id) return;
     const renderSlot = (expanded) => {
       encSlot.innerHTML = renderEncyclopediaAndEvoHtml(enc, { currentDexId: entry.id, expanded });
+      encSlot.querySelector('.btn-deploy-form')?.addEventListener('click', (ev) => {
+        const depId = Number(ev.currentTarget.dataset.deployId || entry.id);
+        const depName = ev.currentTarget.dataset.deployName || entry.displayName;
+        const depEntry = state.dexAllEntries.find((x) => x.id === depId) || {
+          id: depId, speciesId: enc.speciesId || depId, name: depName, displayName: depName, types: enc.types || ['normal'], formCategory: 'special', stats: enc.stats
+        };
+        assignFighterToPlayer(1, ensureBattleFighterFromDex(depEntry));
+        showToast(`⚔️ 已派「${depName}」上場對戰！`);
+        switchTab('battle');
+      });
       encSlot.querySelector('.btn-speak-lore')?.addEventListener('click', (ev) => {
         playPokemonCry(entry.id);
         speakText(ev.currentTarget.dataset.loreText || enc.flavorText);
@@ -2466,7 +2477,14 @@ function renderDexDetailPane(entry) {
 function renderDex() {
   const rawQ = state.dexSearch.trim();
   let filtered = state.dexAllEntries.filter((p) => {
-    if (state.dexFormFilter !== 'all' && p.formCategory !== state.dexFormFilter) return false;
+    if (!state.dexExpandForms && state.dexFormFilter === 'all' && p.id >= 10001) return false;
+    if (state.dexFormFilter === 'baseEvo') {
+      if (!['basic', 'stage1', 'stage2'].includes(p.formCategory) || p.id >= 10001) return false;
+    } else if (state.dexFormFilter === 'legendary') {
+      if (!p.isLegendary && !p.isMythical) return false;
+    } else if (state.dexFormFilter !== 'all') {
+      if (p.formCategory !== state.dexFormFilter) return false;
+    }
     if (state.dexFilter !== 'all' && !(p.types || []).includes(state.dexFilter)) return false;
     return true;
   });
@@ -3056,6 +3074,16 @@ function renderMovesLookupView() {
           if (!enc || state.moveLookupPkmnId !== targetId || state.moveLookupMode !== 'byPkmn') return;
           const drawEncyc = (expanded) => {
             encSlot.innerHTML = renderEncyclopediaAndEvoHtml(enc, { currentDexId: targetId, expanded });
+            encSlot.querySelector('.btn-deploy-form')?.addEventListener('click', (ev) => {
+              const depId = Number(ev.currentTarget.dataset.deployId || targetId);
+              const depName = ev.currentTarget.dataset.deployName || enc.displayName;
+              const depEntry = state.dexAllEntries.find((x) => x.id === depId) || {
+                id: depId, speciesId: enc.speciesId || depId, name: depName, displayName: depName, types: enc.types || ['normal'], formCategory: 'special', stats: enc.stats
+              };
+              assignFighterToPlayer(1, ensureBattleFighterFromDex(depEntry));
+              showToast(`⚔️ 已派「${depName}」上場對戰！`);
+              switchTab('battle');
+            });
             encSlot.querySelector('.btn-speak-lore')?.addEventListener('click', (ev) => {
               playPokemonCry(targetId);
               speakText(ev.currentTarget.dataset.loreText || enc.flavorText);
@@ -4020,6 +4048,10 @@ function initApp() {
 
   document.getElementById('btnSyncLatestDex').addEventListener('click', () => syncAllLatestDex(true));
   document.getElementById('dexSearchInput').addEventListener('input', (e) => { state.dexSearch = e.target.value; renderDex(); });
+  document.getElementById('chkDexExpandForms')?.addEventListener('change', (e) => {
+    state.dexExpandForms = Boolean(e.target.checked);
+    renderDex();
+  });
   document.getElementById('btnDexLoadMore').addEventListener('click', () => { state.dexPageLimit += 40; renderDex(); });
   document.querySelectorAll('.dex-form-btn').forEach((b) => b.addEventListener('click', () => {
     state.dexFormFilter = b.dataset.dexform;
