@@ -39,14 +39,23 @@ export function createPlaygroundArController({ saveData, syncSave, showToast, tr
   let isThrowing = false;
   let knowledgeBoostActive = false;
 
-  // Photo booth transform state
+  // Photo booth transform state (v5.7: supports shiny, custom art URL, Pokédex frame & 2nd buddy Pokémon!)
   const photo = {
     dexId: 25,
     name: '皮卡丘',
+    isShiny: false,
+    customImgUrl: '',
     xPct: 50,
     yPct: 52,
     scale: 1.0,
-    flipped: false
+    flipped: false,
+    dexFrame: true,
+    buddyEnabled: false,
+    buddyDexId: 6,
+    buddyName: '噴火龍',
+    buddyXPct: 26,
+    buddyYPct: 56,
+    buddyFlipped: false
   };
 
   function stopCamera() {
@@ -149,7 +158,7 @@ export function createPlaygroundArController({ saveData, syncSave, showToast, tr
     }, 2050);
   }
 
-  function snapPhotoAndDownload() {
+  async function snapPhotoAndDownload() {
     const viewport = document.getElementById('arViewport');
     const video = document.getElementById('arLiveVideo');
     const img = document.getElementById('arPkmnImg');
@@ -174,34 +183,66 @@ export function createPlaygroundArController({ saveData, syncSave, showToast, tr
       ctx.fillRect(0, 0, w, h);
     }
 
-    // Draw shadow & Pokémon sprite
+    // Helper: CORS-safe image draw for HD photo export
+    const drawPokeSafe = async (imgEl, cx, cy, sz, flipped) => {
+      if (!imgEl) return;
+      let drawable = imgEl;
+      try {
+        const resp = await fetch(imgEl.currentSrc || imgEl.src, { mode: 'cors' });
+        if (resp.ok) {
+          const blob = await resp.blob();
+          const objUrl = URL.createObjectURL(blob);
+          drawable = await new Promise((res, rej) => {
+            const im = new Image();
+            im.onload = () => { URL.revokeObjectURL(objUrl); res(im); };
+            im.onerror = () => { URL.revokeObjectURL(objUrl); rej(new Error('err')); };
+            im.src = objUrl;
+          });
+        }
+      } catch {}
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + sz * 0.42, sz * 0.36, sz * 0.1, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.save();
+      ctx.translate(cx, cy);
+      if (flipped) ctx.scale(-1, 1);
+      try { ctx.drawImage(drawable, -sz / 2, -sz / 2, sz, sz); } catch {}
+      ctx.restore();
+    };
+
     const px = (photo.xPct / 100) * w;
     const py = (photo.yPct / 100) * h;
     const size = Math.round(240 * photo.scale);
+    await drawPokeSafe(img, px, py, size, photo.flipped);
 
-    ctx.fillStyle = 'rgba(0,0,0,0.42)';
-    ctx.beginPath();
-    ctx.ellipse(px, py + size * 0.42, size * 0.36, size * 0.1, 0, 0, Math.PI * 2);
-    ctx.fill();
+    if (photo.buddyEnabled) {
+      const buddyImg = document.getElementById('arBuddyImg');
+      const bx = (photo.buddyXPct / 100) * w;
+      const by = (photo.buddyYPct / 100) * h;
+      const bSize = Math.round(200 * photo.scale);
+      await drawPokeSafe(buddyImg, bx, by, bSize, photo.buddyFlipped);
+    }
 
-    if (img && img.complete && img.naturalWidth > 0) {
-      ctx.save();
-      ctx.translate(px, py);
-      if (photo.flipped) ctx.scale(-1, 1);
-      try {
-        ctx.drawImage(img, -size / 2, -size / 2, size, size);
-      } catch {
-        // Cross-origin fallback text
-      }
-      ctx.restore();
+    // Optional Pokédex Frame Overlay
+    if (photo.dexFrame) {
+      ctx.strokeStyle = '#00e5ff';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(14, 14, w - 28, h - 28);
+      ctx.fillStyle = 'rgba(225, 29, 72, 0.9)';
+      ctx.fillRect(24, 24, 270, 42);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText(`🔴 POKÉDEX #${String(photo.dexId).padStart(4, '0')}`, 38, 52);
     }
 
     // Watermark badge
-    ctx.fillStyle = 'rgba(7, 11, 24, 0.72)';
-    ctx.fillRect(20, h - 62, 340, 42);
+    ctx.fillStyle = 'rgba(7, 11, 24, 0.78)';
+    ctx.fillRect(20, h - 62, 460, 42);
     ctx.fillStyle = '#fde047';
     ctx.font = 'bold 20px sans-serif';
-    ctx.fillText(`PokeArena v5.0 · 與 ${photo.name} 合照`, 34, h - 34);
+    const buddyTxt = photo.buddyEnabled ? ` ＋ ${photo.buddyName}` : '';
+    ctx.fillText(`PokeArena v5.7 · 與 ${photo.name}${buddyTxt} 合照`, 34, h - 34);
 
     try {
       const dataUrl = canvas.toDataURL('image/png');
@@ -224,9 +265,14 @@ export function createPlaygroundArController({ saveData, syncSave, showToast, tr
 
     const targetDex = mode === 'catch' ? wildTarget.dexId : photo.dexId;
     const targetName = mode === 'catch' ? wildTarget.name : photo.name;
-    const spriteUrls = getBattleSpriteChain(targetDex, { visualMode: 'animated' });
+    const baseChain = getBattleSpriteChain(targetDex, { visualMode: 'animated', isShiny: mode === 'photo' && photo.isShiny });
+    const spriteUrls = (mode === 'photo' && photo.customImgUrl) ? [photo.customImgUrl, ...baseChain] : baseChain;
+    const buddyUrls = getBattleSpriteChain(photo.buddyDexId, { visualMode: 'animated' });
     const activeBall = BALL_TYPES.find((b) => b.id === selectedBall) || BALL_TYPES[0];
     const caughtCount = Array.isArray(saveData.arCaptured) ? saveData.arCaptured.length : 0;
+    const selectPool = WILD_POOL.some((p) => p.dexId === photo.dexId)
+      ? WILD_POOL
+      : [{ dexId: photo.dexId, name: photo.name }, ...WILD_POOL];
 
     body.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:10px;">
@@ -246,9 +292,23 @@ export function createPlaygroundArController({ saveData, syncSave, showToast, tr
             <img id="arPkmnImg" src="${spriteUrls[0]}" data-urls="${spriteUrls.join('|')}" data-fb="0" onerror="window.handlePokeImgError(this)" style="width:136px;height:136px;object-fit:contain;transform:${mode === 'photo' && photo.flipped ? 'scaleX(-1)' : 'none'};" alt="${targetName}" />
             <div class="ar-pkmn-shadow"></div>
             <span style="font-size:11.5px;font-weight:900;padding:2px 10px;border-radius:999px;background:rgba(7,11,24,0.75);color:#fde047;margin-top:4px;">
-              ${targetName}${mode === 'catch' && wildTarget.legendary ? ' 👑傳說' : ''}
+              ${targetName}${mode === 'photo' && photo.isShiny ? ' ✨' : ''}${mode === 'catch' && wildTarget.legendary ? ' 👑傳說' : ''}
             </span>
           </div>
+
+          ${mode === 'photo' && photo.buddyEnabled ? `
+            <div id="arBuddyLayer" class="ar-pkmn-layer" style="left:${photo.buddyXPct}%;top:${photo.buddyYPct}%;transform:translate(-50%,-50%) scale(${(photo.scale * 0.85).toFixed(2)});">
+              <img id="arBuddyImg" src="${buddyUrls[0]}" data-urls="${buddyUrls.join('|')}" data-fb="0" onerror="window.handlePokeImgError(this)" style="width:124px;height:124px;object-fit:contain;transform:${photo.buddyFlipped ? 'scaleX(-1)' : 'none'};" alt="${photo.buddyName}" />
+              <div class="ar-pkmn-shadow"></div>
+              <span style="font-size:10.5px;font-weight:900;padding:2px 8px;border-radius:999px;background:rgba(7,11,24,0.75);color:#7dd3fc;margin-top:3px;">拍檔：${photo.buddyName}</span>
+            </div>
+          ` : ''}
+
+          ${mode === 'photo' && photo.dexFrame ? `
+            <div class="ar-dex-frame">
+              <span class="ar-dex-frame-tag">🔴 POKÉDEX #${String(photo.dexId).padStart(4, '0')} · ${photo.name}</span>
+            </div>
+          ` : ''}
 
           ${mode === 'catch' ? `
             <div id="arBallActor" class="ar-pokeball-throw" title="向上滑動或點擊拋出精靈球">${activeBall.icon}</div>
@@ -269,18 +329,29 @@ export function createPlaygroundArController({ saveData, syncSave, showToast, tr
           </div>
         ` : `
           <div class="glass-panel" style="padding:10px;display:flex;flex-direction:column;gap:8px;">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
               <select id="arPhotoPkmnSelect" class="game-input" style="flex:1;padding:7px 10px;font-size:12.5px;">
-                ${WILD_POOL.map((p) => `<option value="${p.dexId}" ${p.dexId === photo.dexId ? 'selected' : ''}>${p.name} (#${p.dexId})</option>`).join('')}
+                ${selectPool.map((p) => `<option value="${p.dexId}" ${p.dexId === photo.dexId ? 'selected' : ''}>${p.name} (#${p.dexId})</option>`).join('')}
               </select>
-              <button type="button" id="btnArMirrorPkmn" class="hud-pill-btn">↔️ 鏡像翻轉</button>
+              <button type="button" id="btnArMirrorPkmn" class="hud-pill-btn">↔️ 翻轉</button>
+              <button type="button" id="btnArToggleFrame" class="hud-pill-btn ${photo.dexFrame ? 'active-gold' : ''}">🖼️ 圖鑑相框</button>
+              <button type="button" id="btnArToggleBuddy" class="hud-pill-btn ${photo.buddyEnabled ? 'active-gold' : ''}">➕ 拍檔同框</button>
             </div>
+            ${photo.buddyEnabled ? `
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span style="font-size:11.5px;font-weight:800;white-space:nowrap;">🤝 第 2 隻拍檔：</span>
+                <select id="arBuddySelect" class="game-input" style="flex:1;padding:5px 8px;font-size:12px;">
+                  ${WILD_POOL.map((p) => `<option value="${p.dexId}" ${p.dexId === photo.buddyDexId ? 'selected' : ''}>${p.name}</option>`).join('')}
+                </select>
+                <button type="button" id="btnArMirrorBuddy" class="stage-mini-btn">↔️</button>
+              </div>
+            ` : ''}
             <div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;">
               <span>🔍 精靈大小</span>
               <input id="arPhotoScaleSlider" type="range" min="0.5" max="1.8" step="0.05" value="${photo.scale}" style="flex:1;accent-color:#00e5ff;" />
               <span>${Math.round(photo.scale * 100)}%</span>
             </div>
-            <div style="font-size:11px;color:var(--text-muted);text-align:center;">👆 直接喺畫面拖曳寶可夢位置，擺好 Pose 一鍵影相！</div>
+            <div style="font-size:11px;color:var(--text-muted);text-align:center;">👆 直接喺畫面拖曳精靈與拍檔位置，擺好 Pose 一鍵影相！</div>
             <button type="button" id="btnArSnapPhoto" class="sw2-btn-gold" style="width:100%;padding:12px;">📸 拍攝並儲存高清親子合照</button>
           </div>
         `}
@@ -329,29 +400,37 @@ export function createPlaygroundArController({ saveData, syncSave, showToast, tr
       });
     }
 
-    // Photo booth drag & controls
+    // Photo booth drag & controls (supports dragging both main Pokémon & 2nd buddy!)
     const vp = body.querySelector('#arViewport');
     const pkmnLayer = body.querySelector('#arPkmnLayer');
+    const buddyLayer = body.querySelector('#arBuddyLayer');
     if (mode === 'photo' && vp && pkmnLayer) {
-      let dragging = false;
-      pkmnLayer.addEventListener('pointerdown', (e) => { dragging = true; e.preventDefault(); });
+      let activeDrag = null;
+      pkmnLayer.addEventListener('pointerdown', (e) => { activeDrag = 'main'; e.preventDefault(); });
+      buddyLayer?.addEventListener('pointerdown', (e) => { activeDrag = 'buddy'; e.preventDefault(); });
       vp.addEventListener('pointermove', (e) => {
-        if (!dragging) return;
+        if (!activeDrag) return;
         const rect = vp.getBoundingClientRect();
-        photo.xPct = Math.max(12, Math.min(88, ((e.clientX - rect.left) / rect.width) * 100));
-        photo.yPct = Math.max(15, Math.min(85, ((e.clientY - rect.top) / rect.height) * 100));
-        pkmnLayer.style.left = `${photo.xPct}%`;
-        pkmnLayer.style.top = `${photo.yPct}%`;
+        const x = Math.max(12, Math.min(88, ((e.clientX - rect.left) / rect.width) * 100));
+        const y = Math.max(15, Math.min(85, ((e.clientY - rect.top) / rect.height) * 100));
+        if (activeDrag === 'main') {
+          photo.xPct = x; photo.yPct = y;
+          pkmnLayer.style.left = `${x}%`; pkmnLayer.style.top = `${y}%`;
+        } else if (buddyLayer) {
+          photo.buddyXPct = x; photo.buddyYPct = y;
+          buddyLayer.style.left = `${x}%`; buddyLayer.style.top = `${y}%`;
+        }
       });
-      window.addEventListener('pointerup', () => { dragging = false; }, { once: false });
+      window.addEventListener('pointerup', () => { activeDrag = null; }, { once: false });
     }
 
     body.querySelector('#arPhotoPkmnSelect')?.addEventListener('change', (e) => {
       const id = Number(e.target.value);
-      const found = WILD_POOL.find((p) => p.dexId === id);
+      const found = selectPool.find((p) => p.dexId === id);
       if (found) {
         photo.dexId = found.dexId;
         photo.name = found.name;
+        photo.customImgUrl = '';
         playPokemonCry(found.dexId);
         render();
         startCamera();
@@ -363,11 +442,55 @@ export function createPlaygroundArController({ saveData, syncSave, showToast, tr
       render();
       startCamera();
     });
+    body.querySelector('#btnArToggleFrame')?.addEventListener('click', () => {
+      photo.dexFrame = !photo.dexFrame;
+      playSound('click');
+      render();
+      startCamera();
+    });
+    body.querySelector('#btnArToggleBuddy')?.addEventListener('click', () => {
+      photo.buddyEnabled = !photo.buddyEnabled;
+      playSound('click');
+      render();
+      startCamera();
+    });
+    body.querySelector('#arBuddySelect')?.addEventListener('change', (e) => {
+      const id = Number(e.target.value);
+      const found = WILD_POOL.find((p) => p.dexId === id);
+      if (found) {
+        photo.buddyDexId = found.dexId;
+        photo.buddyName = found.name;
+        playPokemonCry(found.dexId);
+        render();
+        startCamera();
+      }
+    });
+    body.querySelector('#btnArMirrorBuddy')?.addEventListener('click', () => {
+      photo.buddyFlipped = !photo.buddyFlipped;
+      playSound('click');
+      render();
+      startCamera();
+    });
     body.querySelector('#arPhotoScaleSlider')?.addEventListener('input', (e) => {
       photo.scale = Number(e.target.value);
       if (pkmnLayer) pkmnLayer.style.transform = `translate(-50%,-50%) scale(${photo.scale})`;
+      if (buddyLayer) buddyLayer.style.transform = `translate(-50%,-50%) scale(${(photo.scale * 0.85).toFixed(2)})`;
     });
     body.querySelector('#btnArSnapPhoto')?.addEventListener('click', snapPhotoAndDownload);
+  }
+
+  function openPhotoWithPokemon({ dexId, name, isShiny = false, imgUrl = '' } = {}) {
+    mode = 'photo';
+    facingMode = 'user';
+    if (dexId) photo.dexId = Number(dexId);
+    if (name) photo.name = name;
+    photo.isShiny = Boolean(isShiny);
+    photo.customImgUrl = imgUrl || '';
+    photo.xPct = 58;
+    photo.yPct = 54;
+    photo.scale = 1.05;
+    render();
+    startCamera();
   }
 
   function open() {
@@ -383,5 +506,5 @@ export function createPlaygroundArController({ saveData, syncSave, showToast, tr
     isThrowing = false;
   }
 
-  return { open, close };
+  return { open, openPhotoWithPokemon, close };
 }

@@ -4332,6 +4332,9 @@ function initApp() {
       setMoveLookupMode('byPkmn');
       selectMoveLookupPokemon(dexId, name);
     },
+    openArPhotoWithPokemon: (opts) => {
+      playgroundCtrl?.openArPhotoWithPokemon(opts);
+    },
     showToast
   });
   superEncycCtrl.wireEvents();

@@ -167,9 +167,21 @@ export function createPlaygroundHubController({ saveData, syncSave, showToast, g
     renderHub();
   }
 
+  function openArPhotoWithPokemon(opts) {
+    const modal = document.getElementById('playgroundModal');
+    const titleEl = document.getElementById('playgroundModalTitle');
+    const subEl = document.getElementById('playgroundModalSub');
+    if (titleEl) titleEl.textContent = `📸 與「${opts?.name || '寶可夢'}」AR 合照相機`;
+    if (subEl) subEl.textContent = '拖曳調整位置、縮放、加圖鑑相框或拍檔同框，一鍵影高清合照！';
+    if (modal) modal.classList.remove('hidden');
+    currentModeId = 'ar';
+    arCtrl.openPhotoWithPokemon(opts);
+  }
+
   return {
     renderHub,
     openMode,
+    openArPhotoWithPokemon,
     closeModal,
     wireEvents,
     triggerKnowledgeChargePopup: (label) => studyCtrl.triggerKnowledgeChargePopup(label),

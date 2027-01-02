@@ -1349,9 +1349,33 @@
       <div id="superEncycBody" class="se-body no-scrollbar"></div>
 
       <div class="se-bottom-bar">
-        <button id="btnSeDeployP1" type="button" class="sw2-btn-primary" style="flex:1;padding:10px 8px;font-size:12.5px;">💙 派爸爸上場</button>
-        <button id="btnSeDeployP2" type="button" class="sw2-btn-coral" style="flex:1;padding:10px 8px;font-size:12.5px;">❤️ 派仔仔上場</button>
-        <button id="btnSeGoMoves" type="button" class="sw2-btn-gold" style="flex:0.85;padding:10px 8px;font-size:12.5px;">⚡ 去招式速查</button>
+        <button id="btnSeDeployP1" type="button" class="sw2-btn-primary" style="flex:1;padding:10px 6px;font-size:12px;">💙 派爸上場</button>
+        <button id="btnSeDeployP2" type="button" class="sw2-btn-coral" style="flex:1;padding:10px 6px;font-size:12px;">❤️ 派仔上場</button>
+        <button id="btnSeArPhoto" type="button" class="sw2-btn-gold" style="flex:0.95;padding:10px 6px;font-size:12px;">📷 同佢合照</button>
+        <button id="btnSeGoMoves" type="button" class="hud-pill-btn" style="flex:0.8;justify-content:center;padding:10px 6px;font-size:12px;">⚡ 招式</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== v5.7 FULLSCREEN FULL-BODY LIGHTBOX MODAL ==================== -->
+  <div id="superLightboxModal" class="modal-backdrop hidden" style="z-index:10110 !important;background:rgba(4,7,18,0.92);">
+    <div class="se-lightbox-sheet">
+      <div class="se-topbar">
+        <strong id="seLightboxTitle" style="font-size:13.5px;font-weight:900;color:#fde047;">🔍 全身寫真放大</strong>
+        <button id="btnSeLbClose" type="button" class="hud-icon-btn">✕</button>
+      </div>
+      <div id="seLightboxStage" class="se-lightbox-stage">
+        <button id="btnSeLbPrev" type="button" class="se-carousel-arrow" style="position:absolute;left:10px;z-index:5;">◀</button>
+        <img id="seLightboxImg" src="" alt="全身寫真" class="se-lightbox-img" />
+        <button id="btnSeLbNext" type="button" class="se-carousel-arrow" style="position:absolute;right:10px;z-index:5;">▶</button>
+      </div>
+      <div class="se-bottom-bar" style="justify-content:space-between;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="btnSeLbZoomOut" type="button" class="stage-mini-btn">➖</button>
+          <button id="btnSeLbZoomReset" type="button" class="stage-mini-btn"><span id="seLightboxZoomTxt">100%</span></button>
+          <button id="btnSeLbZoomIn" type="button" class="stage-mini-btn">➕</button>
+        </div>
+        <button id="btnSeLbSavePoster" type="button" class="sw2-btn-gold" style="padding:9px 16px;font-size:12.5px;">💾 儲存收藏海報</button>
       </div>
     </div>
   </div>

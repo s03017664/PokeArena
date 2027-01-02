@@ -1,18 +1,14 @@
 /**
  * PokeArena v5.7 — Fullscreen Switch 2 Magazine-Grade "📖 寶可夢超級百科詳情頁"
- * Features:
- * - Visual Hero Stage with 1-tap toggle: 🎬 動態 3D / 🖼️ 官方大圖 / ✨ 異色 Shiny + 🔊 Official Cry + ⭐ Favorite
- * - History stack ("← 上一隻") for smooth in-modal evolution & form navigation
- * - Series origin (Gen 1–9 + Game Title), Genus, Abilities, 5-Archetype Role & Cantonese Lore Narration
- * - Dynamic Visual Height Comparison Bar (Pokémon height vs 1.2m Kid silhouette)
- * - Famous Anime & Game Trainer Capture Records ("邊個收服過佢？") via trainerLore.js
- * - Bidirectional Evolution Chain + Visual Big-Art Forms Gallery
- * - 6 Base Stat Bars + 18-Type Weakness/Resistance + Expandable In-Modal Real Moves Table
- * - Fixed Bottom Quick Action Bar (💙 派爸爸上場 / ❤️ 派仔仔上場 / ⚡ 去招式速查)
+ * Includes:
+ * - 6-Style Official Photo Carousel (Official Art / HOME 3D / Showdown Front GIF / Showdown Back GIF / Dream World SVG / Gen-5 Animated Pixel) + Shiny toggle + Auto-skip broken slides + Swipe
+ * - Fullscreen Lightbox ("🔍 放大全身") with 1x–3x zoom, pinch zoom, slide switch & "💾 儲存收藏海報" HD PNG export
+ * - 1-Tap "📷 同佢合照" direct handoff to AR Photo Booth (preserving form, shiny & selected art style!)
+ * - History stack ("← 上一隻"), Series origin, Height Comparison Bar, 150+ Trainer Capture Lore,
+ *   Bidirectional Evolution Chain, Visual Big-Art Forms Gallery, 6-Stat Bars, Weaknesses & Real Moves Table
  */
 
 import { getTypeMeta, renderPokemonImgHtml } from './data.js';
-import { getBattleSpriteChain } from './spriteEngine.js';
 import { ARCHETYPES, resolveArchetype } from './battleEngine.js';
 import { fetchPokemonEncyclopedia, computeTypeMatchups } from './pokemonEncyclopedia.js';
 import { getTrainerLoreForPokemon } from './trainerLore.js';
@@ -20,6 +16,7 @@ import { playSound, speakText } from './audio.js';
 import { playPokemonCry } from './pokemonCry.js';
 
 const FAV_KEY = 'pokearena_favorites_v57';
+const CDN_BASE = 'https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon';
 
 function loadFavorites() {
   try {
@@ -31,9 +28,45 @@ function loadFavorites() {
 }
 
 function saveFavorites(set) {
+  try { localStorage.setItem(FAV_KEY, JSON.stringify([...set])); } catch {}
+}
+
+/**
+ * Build all 6 official art/motion slides for a Pokémon (auto-hides any unavailable source on error).
+ */
+export function buildOfficialPhotoSlides(dexId, isShiny = false) {
+  const id = Number(dexId);
+  const sh = isShiny ? 'shiny/' : '';
+  const slides = [
+    { key: 'official', label: '官方立繪', icon: '🖼️', url: `${CDN_BASE}/other/official-artwork/${sh}${id}.png` },
+    { key: 'home',     label: 'HOME 3D',  icon: '✨', url: `${CDN_BASE}/other/home/${sh}${id}.png` },
+    { key: 'front3d',  label: '3D 動態正面', icon: '🎬', url: `${CDN_BASE}/other/showdown/${sh}${id}.gif` },
+    { key: 'back3d',   label: '3D 動態背面', icon: '🕹️', url: `${CDN_BASE}/other/showdown/back/${sh}${id}.gif` }
+  ];
+  if (!isShiny && id <= 649) {
+    slides.push({ key: 'dream', label: '夢世界插畫', icon: '🎨', url: `${CDN_BASE}/other/dream-world/${id}.svg` });
+  }
+  if (id <= 649) {
+    slides.push({ key: 'pixel', label: '經典動態像素', icon: '👾', url: `${CDN_BASE}/versions/generation-v/black-white/animated/${sh}${id}.gif` });
+  }
+  return slides;
+}
+
+async function loadCorsSafeImage(url) {
   try {
-    localStorage.setItem(FAV_KEY, JSON.stringify([...set]));
-  } catch {}
+    const resp = await fetch(url, { mode: 'cors' });
+    if (!resp.ok) throw new Error('fetch failed');
+    const blob = await resp.blob();
+    const objUrl = URL.createObjectURL(blob);
+    return await new Promise((resolve, reject) => {
+      const im = new Image();
+      im.onload = () => { URL.revokeObjectURL(objUrl); resolve(im); };
+      im.onerror = () => { URL.revokeObjectURL(objUrl); reject(new Error('decode failed')); };
+      im.src = objUrl;
+    });
+  } catch {
+    return null;
+  }
 }
 
 export function createSuperEncyclopediaController({
@@ -43,24 +76,162 @@ export function createSuperEncyclopediaController({
   loadPokemonMovesForEncyc,
   deployToPlayer,
   jumpToMoveLookup,
+  openArPhotoWithPokemon,
   showToast
 }) {
   const favorites = loadFavorites();
   const historyStack = [];
   let currentId = null;
   let currentEnc = null;
-  let viewMode = 'animated'; // 'animated' | 'artwork' | 'shiny'
+  let isShiny = false;
+  let slides = [];
+  let activeSlideIdx = 0;
+  let brokenKeys = new Set();
   let movesExpanded = false;
+  let lbZoom = 1.0;
 
-  function renderHeroArt(dexId, name) {
-    if (viewMode === 'animated') {
-      const chain = getBattleSpriteChain(dexId, { visualMode: 'animated', facing: 'front', isShiny: false });
-      return `<img src="${chain[0]}" data-urls="${chain.join('|')}" data-fb="0" data-battle-sprite="1" alt="${name}" class="poke-art-img sprite-gif-alive" style="width:100%;height:100%;object-fit:contain;" onerror="window.handlePokeImgError(this)" />`;
+  function getActiveSlide() {
+    const valid = slides.filter((s) => !brokenKeys.has(s.key));
+    if (!valid.length) return slides[0] || { key: 'official', label: '官方立繪', url: `${CDN_BASE}/other/official-artwork/${currentId}.png` };
+    return valid[activeSlideIdx % valid.length] || valid[0];
+  }
+
+  function stepSlide(delta) {
+    const valid = slides.filter((s) => !brokenKeys.has(s.key));
+    if (valid.length <= 1) return;
+    activeSlideIdx = (activeSlideIdx + delta + valid.length) % valid.length;
+    playSound('click');
+    updateHeroSlideDom();
+    updateLightboxDom();
+  }
+
+  function updateHeroSlideDom() {
+    const imgEl = document.getElementById('seHeroMainImg');
+    const capEl = document.getElementById('seHeroSlideCaption');
+    const active = getActiveSlide();
+    if (imgEl && active) {
+      imgEl.src = active.url;
+      imgEl.alt = `${currentEnc?.displayName || ''} ${active.label}`;
     }
-    if (viewMode === 'shiny') {
-      return renderPokemonImgHtml(dexId, name, 'w-full h-full pkmn-alive', true);
+    if (capEl && active) {
+      capEl.textContent = `${active.icon} ${active.label}${isShiny ? ' · ✨異色' : ''}`;
     }
-    return renderPokemonImgHtml(dexId, name, 'w-full h-full pkmn-alive', false);
+    document.querySelectorAll('.se-thumb-btn').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.slideKey === active.key);
+    });
+  }
+
+  function updateLightboxDom() {
+    const modal = document.getElementById('superLightboxModal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    const active = getActiveSlide();
+    const lbImg = document.getElementById('seLightboxImg');
+    const lbTitle = document.getElementById('seLightboxTitle');
+    const lbZoomTxt = document.getElementById('seLightboxZoomTxt');
+    if (lbImg && active) {
+      lbImg.src = active.url;
+      lbImg.style.transform = `scale(${lbZoom.toFixed(2)})`;
+    }
+    if (lbTitle && currentEnc && active) {
+      lbTitle.textContent = `${currentEnc.displayName} #${String(currentId).padStart(4, '0')} · ${active.label}${isShiny ? ' ✨異色' : ''}`;
+    }
+    if (lbZoomTxt) lbZoomTxt.textContent = `${Math.round(lbZoom * 100)}%`;
+  }
+
+  function openLightbox() {
+    const modal = document.getElementById('superLightboxModal');
+    if (!modal || !currentEnc) return;
+    lbZoom = 1.0;
+    const primaryType = getTypeMeta((currentEnc.types && currentEnc.types[0]) || 'normal');
+    const stage = document.getElementById('seLightboxStage');
+    if (stage) {
+      stage.style.background = `radial-gradient(circle at 50% 45%, ${primaryType.glow || 'rgba(56,189,248,0.4)'}, rgba(7,11,24,0.96) 72%)`;
+    }
+    modal.classList.remove('hidden');
+    updateLightboxDom();
+  }
+
+  async function saveCollectiblePoster() {
+    if (!currentEnc) return;
+    const active = getActiveSlide();
+    const primaryType = getTypeMeta((currentEnc.types && currentEnc.types[0]) || 'normal');
+    showToast('🎨 正在合成高清收藏海報...');
+
+    const w = 900;
+    const h = 1200;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+
+    // Soft elemental gradient background
+    const bg = ctx.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, '#0b1224');
+    bg.addColorStop(0.5, primaryType.hex || '#2563eb');
+    bg.addColorStop(1, '#050812');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle Pokéball watermark ring
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 18;
+    ctx.beginPath();
+    ctx.arc(w / 2, 490, 290, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Load full-body Pokémon art (fallback to official artwork if GIF/SVG)
+    const artUrl = active.url.endsWith('.gif')
+      ? `${CDN_BASE}/other/official-artwork/${isShiny ? 'shiny/' : ''}${currentId}.png`
+      : active.url;
+    const img = await loadCorsSafeImage(artUrl) || await loadCorsSafeImage(`${CDN_BASE}/other/official-artwork/${currentId}.png`);
+    if (img) {
+      const box = 620;
+      const ratio = Math.min(box / img.width, box / img.height);
+      const dw = img.width * ratio;
+      const dh = img.height * ratio;
+      ctx.drawImage(img, (w - dw) / 2, 170 + (box - dh) / 2, dw, dh);
+    }
+
+    // Top badge
+    ctx.fillStyle = 'rgba(7, 11, 24, 0.72)';
+    ctx.fillRect(46, 46, 260, 56);
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 28px sans-serif';
+    ctx.fillText(`#${String(currentId).padStart(4, '0')} · ${isShiny ? '✨ 異色版' : '官方典藏'}`, 64, 84);
+
+    // Bottom info card
+    ctx.fillStyle = 'rgba(7, 11, 24, 0.84)';
+    ctx.fillRect(46, 860, w - 92, 280);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 62px sans-serif';
+    ctx.fillText(currentEnc.displayName, 84, 950);
+
+    ctx.fillStyle = '#7dd3fc';
+    ctx.font = 'bold 28px sans-serif';
+    const typeNames = (currentEnc.types || ['normal']).map((tk) => `${getTypeMeta(tk).icon} ${getTypeMeta(tk).name}`).join('  /  ');
+    ctx.fillText(`${typeNames}   ·   ${currentEnc.genus}`, 84, 1006);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText(`${currentEnc.generation}   ·   身高 ${currentEnc.heightM}m / 體重 ${currentEnc.weightKg}kg / BST ${currentEnc.stats?.bst || ''}`, 84, 1058);
+
+    ctx.fillStyle = '#fde047';
+    ctx.font = 'bold 22px sans-serif';
+    ctx.fillText('PokeArena v5.7 · 寶可夢親子超級百科收藏海報', 84, 1110);
+
+    try {
+      const dataUrl = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `PokeArena-海報-${currentEnc.displayName}-${currentId}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      playSound('win');
+      showToast(`💾 已儲存「${currentEnc.displayName}」高清收藏海報！`);
+    } catch {
+      showToast('⚠️ 瀏覽器限制匯出，可直接截圖收藏！');
+    }
   }
 
   function renderHeightCompareHtml(enc) {
@@ -110,9 +281,7 @@ export function createSuperEncyclopediaController({
     const favBtn = document.getElementById('btnSuperEncycFav');
     if (!body || !currentEnc) return;
 
-    if (backBtn) {
-      backBtn.classList.toggle('hidden', historyStack.length === 0);
-    }
+    if (backBtn) backBtn.classList.toggle('hidden', historyStack.length === 0);
     if (favBtn) {
       const isFav = favorites.has(currentId);
       favBtn.textContent = isFav ? '⭐ 已收藏' : '☆ 收藏最愛';
@@ -132,6 +301,7 @@ export function createSuperEncyclopediaController({
       isMythical: enc.isMythical || dexEntry.isMythical
     });
 
+    const activeSlide = getActiveSlide();
     const matchups = computeTypeMatchups(enc.types);
     const st = enc.stats || { hp: 80, atk: 80, def: 80, spa: 80, spd: 80, spe: 80, bst: 480 };
     const statRows = [
@@ -162,7 +332,6 @@ export function createSuperEncyclopediaController({
       ? enc.abilities.map((a) => `<span class="ability-pill">${a.name}${a.isHidden ? ' (隱藏)' : ''}</span>`).join(' ')
       : '<span style="font-size:11px;color:var(--text-muted);">—</span>';
 
-    // Evolution Chain
     const stageCols = (enc.evoStages || []).map((layer, sIdx) => {
       const nodes = layer.map((nd) => {
         const isCur = nd.id === currentId || nd.id === enc.speciesId;
@@ -180,7 +349,6 @@ export function createSuperEncyclopediaController({
       return `<div class="evo-stage-col">${nodes}</div>`;
     }).join('<div class="evo-arrow">➜</div>');
 
-    // Visual Forms Gallery
     const specialForms = (enc.forms || []).filter((f) => !f.isDefault || enc.forms.length > 1);
     const formsGalleryHtml = specialForms.length > 1
       ? `
@@ -206,7 +374,6 @@ export function createSuperEncyclopediaController({
       `
       : '';
 
-    // In-modal Real Moves Table
     const battle6 = getBattle6MovesForDexId(currentId, enc.displayName, enc.types);
     const cachedMoves = getPkmnMovesCache(currentId);
     const apiMoves = cachedMoves?.moves || [];
@@ -241,29 +408,49 @@ export function createSuperEncyclopediaController({
 
     body.innerHTML = `
       <div class="se-magazine-grid">
-        <!-- LEFT COLUMN: Hero Stage + Series/Ecology + Height Comparison -->
+        <!-- LEFT COLUMN: 6-Style Photo Carousel + Lightbox + AR Photo + Series/Ecology + Height Comparison -->
         <div style="display:flex;flex-direction:column;gap:10px;">
           <div class="se-hero-stage" style="background:${primaryType.grad};">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
               <span class="type-chip" style="background:rgba(9,13,26,0.55);font-size:11px;">#${String(currentId).padStart(4, '0')} · ${enc.genus}</span>
-              <span class="archetype-pill-sm" style="background:rgba(9,13,26,0.62);color:#fef08a;border-color:rgba(255,255,255,0.35);">${arch.icon} ${arch.name}</span>
-            </div>
-
-            <div class="se-hero-art-box" id="seHeroArtBox">
-              ${renderHeroArt(currentId, enc.displayName)}
-            </div>
-
-            <div style="text-align:center;">
-              <h2 style="margin:0;font-size:23px;font-weight:900;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,0.45);">${enc.displayName}</h2>
-              <div style="display:flex;justify-content:center;gap:6px;margin-top:5px;flex-wrap:wrap;">
-                ${(enc.types || ['normal']).map((tk) => `<span class="type-chip" style="background:rgba(9,13,26,0.52);font-size:11px;padding:3px 10px;">${getTypeMeta(tk).icon} ${getTypeMeta(tk).name}</span>`).join('')}
+              <div style="display:flex;align-items:center;gap:5px;">
+                <button id="btnSeShinyToggle" type="button" class="stage-mini-btn ${isShiny ? 'is-active' : ''}" style="font-size:10.5px;">✨ 異色${isShiny ? ':開' : ''}</button>
+                <button id="btnSeOpenLightbox" type="button" class="stage-mini-btn" style="background:rgba(9,13,26,0.68);border-color:rgba(255,255,255,0.55);color:#fff;font-size:10.5px;">🔍 放大全身</button>
               </div>
             </div>
 
-            <div class="se-view-mode-pills">
-              <button type="button" class="se-mode-btn ${viewMode === 'animated' ? 'is-active' : ''}" data-se-vmode="animated">🎬 動態 3D</button>
-              <button type="button" class="se-mode-btn ${viewMode === 'artwork' ? 'is-active' : ''}" data-se-vmode="artwork">🖼️ 官方大圖</button>
-              <button type="button" class="se-mode-btn ${viewMode === 'shiny' ? 'is-active' : ''}" data-se-vmode="shiny">✨ 異色 Shiny</button>
+            <!-- Interactive Multi-Style Carousel Stage -->
+            <div class="se-carousel-stage" id="seCarouselStage">
+              <button id="btnSePrevSlide" type="button" class="se-carousel-arrow" title="上一款官方動作圖">◀</button>
+              <div class="se-hero-art-box" id="seHeroArtBox" title="點擊全屏放大全身寫真">
+                <img id="seHeroMainImg" src="${activeSlide.url}" alt="${enc.displayName}" class="poke-art-img" style="width:100%;height:100%;object-fit:contain;" />
+              </div>
+              <button id="btnSeNextSlide" type="button" class="se-carousel-arrow" title="下一款官方動作圖">▶</button>
+            </div>
+
+            <div style="text-align:center;">
+              <div id="seHeroSlideCaption" style="font-size:10.5px;font-weight:900;color:rgba(255,255,255,0.92);margin-bottom:3px;">${activeSlide.icon} ${activeSlide.label}${isShiny ? ' · ✨異色' : ''}</div>
+              <h2 style="margin:0;font-size:22px;font-weight:900;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,0.45);">${enc.displayName}</h2>
+              <div style="display:flex;justify-content:center;gap:5px;margin-top:4px;flex-wrap:wrap;align-items:center;">
+                ${(enc.types || ['normal']).map((tk) => `<span class="type-chip" style="background:rgba(9,13,26,0.52);font-size:10.5px;padding:2px 9px;">${getTypeMeta(tk).icon} ${getTypeMeta(tk).name}</span>`).join('')}
+                <span class="archetype-pill-sm" style="background:rgba(9,13,26,0.55);color:#fef08a;border-color:rgba(255,255,255,0.3);">${arch.icon} ${arch.short}</span>
+              </div>
+            </div>
+
+            <!-- Clickable Multi-Style Thumbnail Strip (Auto-hides unavailable sources) -->
+            <div class="se-thumb-strip no-scrollbar" id="seThumbStrip">
+              ${slides.map((s) => `
+                <button type="button" class="se-thumb-btn ${s.key === activeSlide.key ? 'is-active' : ''} ${brokenKeys.has(s.key) ? 'hidden' : ''}" data-slide-key="${s.key}">
+                  <img src="${s.url}" alt="${s.label}" class="se-thumb-img" data-thumb-key="${s.key}" />
+                  <span>${s.label}</span>
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- Quick Hero CTA: Lightbox Poster & AR Photo Booth -->
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
+              <button id="btnSeHeroArPhoto" type="button" class="sw2-btn-gold" style="padding:8px 10px;font-size:12px;">📷 同佢合照影相</button>
+              <button id="btnSeHeroPoster" type="button" class="stage-mini-btn" style="padding:8px 10px;font-size:12px;background:rgba(9,13,26,0.62);border-color:rgba(255,255,255,0.45);color:#fff;border-radius:14px;">💾 儲存收藏海報</button>
             </div>
           </div>
 
@@ -332,17 +519,67 @@ export function createSuperEncyclopediaController({
       </div>
     `;
 
-    // Wire inside-body interactions
-    body.querySelectorAll('.se-mode-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        playSound('click');
-        viewMode = btn.dataset.seVmode;
-        renderBody();
+    // Wire thumbnail auto-skip on broken image & click selection
+    body.querySelectorAll('.se-thumb-img').forEach((im) => {
+      im.addEventListener('error', () => {
+        const k = im.dataset.thumbKey;
+        brokenKeys.add(k);
+        im.closest('.se-thumb-btn')?.classList.add('hidden');
+        if (getActiveSlide().key === k) {
+          stepSlide(1);
+        }
       });
     });
 
-    body.querySelector('#seHeroArtBox')?.addEventListener('click', () => {
-      playPokemonCry(currentId);
+    body.querySelector('#seHeroMainImg')?.addEventListener('error', () => {
+      const cur = getActiveSlide();
+      if (cur && !brokenKeys.has(cur.key)) {
+        brokenKeys.add(cur.key);
+        body.querySelector(`.se-thumb-btn[data-slide-key="${cur.key}"]`)?.classList.add('hidden');
+        stepSlide(1);
+      }
+    });
+
+    body.querySelectorAll('.se-thumb-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const valid = slides.filter((s) => !brokenKeys.has(s.key));
+        const idx = valid.findIndex((s) => s.key === btn.dataset.slideKey);
+        if (idx >= 0) {
+          activeSlideIdx = idx;
+          playSound('click');
+          updateHeroSlideDom();
+        }
+      });
+    });
+
+    // Touch horizontal swipe on carousel stage
+    const stage = body.querySelector('#seCarouselStage');
+    if (stage) {
+      let sx = null;
+      stage.addEventListener('touchstart', (e) => { sx = e.touches?.[0]?.clientX ?? null; }, { passive: true });
+      stage.addEventListener('touchend', (e) => {
+        if (sx === null) return;
+        const ex = e.changedTouches?.[0]?.clientX ?? sx;
+        if (ex - sx > 38) stepSlide(-1);
+        else if (sx - ex > 38) stepSlide(1);
+        sx = null;
+      }, { passive: true });
+    }
+
+    body.querySelector('#btnSePrevSlide')?.addEventListener('click', () => stepSlide(-1));
+    body.querySelector('#btnSeNextSlide')?.addEventListener('click', () => stepSlide(1));
+    body.querySelector('#btnSeOpenLightbox')?.addEventListener('click', () => { playSound('click'); openLightbox(); });
+    body.querySelector('#seHeroArtBox')?.addEventListener('click', () => { playSound('click'); openLightbox(); });
+    body.querySelector('#btnSeHeroPoster')?.addEventListener('click', saveCollectiblePoster);
+    body.querySelector('#btnSeHeroArPhoto')?.addEventListener('click', launchArPhoto);
+
+    body.querySelector('#btnSeShinyToggle')?.addEventListener('click', () => {
+      playSound('click');
+      isShiny = !isShiny;
+      slides = buildOfficialPhotoSlides(currentId, isShiny);
+      brokenKeys = new Set();
+      activeSlideIdx = 0;
+      renderBody();
     });
 
     body.querySelector('#btnSeSpeakStory')?.addEventListener('click', () => {
@@ -376,6 +613,19 @@ export function createSuperEncyclopediaController({
     });
   }
 
+  function launchArPhoto() {
+    if (!currentId || !currentEnc) return;
+    const active = getActiveSlide();
+    playSound('switch_ok');
+    close();
+    openArPhotoWithPokemon?.({
+      dexId: currentId,
+      name: currentEnc.displayName,
+      isShiny,
+      imgUrl: active?.url || ''
+    });
+  }
+
   async function open(dexId, { pushHistory = false } = {}) {
     const idNum = Number(dexId);
     if (!idNum) return;
@@ -386,6 +636,9 @@ export function createSuperEncyclopediaController({
     }
     currentId = idNum;
     movesExpanded = false;
+    slides = buildOfficialPhotoSlides(idNum, isShiny);
+    brokenKeys = new Set();
+    activeSlideIdx = 0;
 
     const modal = document.getElementById('superEncycModal');
     const body = document.getElementById('superEncycBody');
@@ -402,6 +655,7 @@ export function createSuperEncyclopediaController({
   }
 
   function close() {
+    document.getElementById('superLightboxModal')?.classList.add('hidden');
     document.getElementById('superEncycModal')?.classList.add('hidden');
   }
 
@@ -447,6 +701,54 @@ export function createSuperEncyclopediaController({
       jumpToMoveLookup(currentId, currentEnc.displayName);
       close();
     });
+    document.getElementById('btnSeArPhoto')?.addEventListener('click', launchArPhoto);
+
+    // Lightbox controls + pinch zoom
+    document.getElementById('btnSeLbClose')?.addEventListener('click', () => {
+      document.getElementById('superLightboxModal')?.classList.add('hidden');
+    });
+    document.getElementById('superLightboxModal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'superLightboxModal') document.getElementById('superLightboxModal')?.classList.add('hidden');
+    });
+    document.getElementById('btnSeLbPrev')?.addEventListener('click', () => stepSlide(-1));
+    document.getElementById('btnSeLbNext')?.addEventListener('click', () => stepSlide(1));
+    document.getElementById('btnSeLbZoomOut')?.addEventListener('click', () => {
+      lbZoom = Math.max(1.0, Number((lbZoom - 0.35).toFixed(2)));
+      updateLightboxDom();
+    });
+    document.getElementById('btnSeLbZoomReset')?.addEventListener('click', () => {
+      lbZoom = 1.0;
+      updateLightboxDom();
+    });
+    document.getElementById('btnSeLbZoomIn')?.addEventListener('click', () => {
+      lbZoom = Math.min(3.0, Number((lbZoom + 0.35).toFixed(2)));
+      updateLightboxDom();
+    });
+    document.getElementById('btnSeLbSavePoster')?.addEventListener('click', saveCollectiblePoster);
+
+    const lbStage = document.getElementById('seLightboxStage');
+    if (lbStage) {
+      let pinchStartDist = null;
+      let pinchStartZoom = 1;
+      lbStage.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          pinchStartDist = Math.hypot(dx, dy);
+          pinchStartZoom = lbZoom;
+        }
+      }, { passive: true });
+      lbStage.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && pinchStartDist) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          lbZoom = Math.max(1.0, Math.min(3.0, Number((pinchStartZoom * (dist / pinchStartDist)).toFixed(2))));
+          updateLightboxDom();
+        }
+      }, { passive: true });
+      lbStage.addEventListener('touchend', () => { pinchStartDist = null; }, { passive: true });
+    }
   }
 
   return { open, close, wireEvents, getCurrentId: () => currentId };

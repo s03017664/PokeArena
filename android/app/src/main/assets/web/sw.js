@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pokearena-v5.7-core-v572';
+const CACHE_NAME = 'pokearena-v5.7-core-v573';
 const OFFLINE_PACK_CACHE = 'pokearena-offline-v5';
 const CORE_ASSETS = [
   './',
