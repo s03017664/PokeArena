@@ -130,3 +130,36 @@ export async function writePkmnMovesCache(dexId, payload) {
     return false;
   }
 }
+
+export async function readEncyclopediaCache(dexId) {
+  const key = `pkmn_encyc_v55_${dexId}`;
+  try {
+    const db = await openDb();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const req = tx.objectStore(STORE_NAME).get(key);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch (e) {
+    try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { return null; }
+  }
+}
+
+export async function writeEncyclopediaCache(dexId, payload) {
+  const key = `pkmn_encyc_v55_${dexId}`;
+  const record = { ...payload, savedAt: Date.now() };
+  try {
+    const db = await openDb();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(record, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    return true;
+  } catch (e) {
+    try { localStorage.setItem(key, JSON.stringify(record)); } catch (_) {}
+    return false;
+  }
+}

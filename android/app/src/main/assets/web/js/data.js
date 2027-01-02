@@ -9,6 +9,7 @@ import {
   resolveEntryAbility,
   decorateArchetypeMoves
 } from './battleEngine.js';
+import { normalizeQueryV55 } from './fuzzySearch.js';
 
 export const ALL_18_TYPES = [
   { key: 'fire',     name: '火',     icon: '🔥', hex: '#f97316', glow: 'rgba(249,115,22,0.55)', grad: 'linear-gradient(135deg,#f97316,#dc2626)' },
@@ -588,6 +589,8 @@ export const CURATED_ALL_FORMS_FALLBACK = [
   { id: 658, speciesId: 658, name: '甲賀忍蛙', displayName: '甲賀忍蛙', en: 'greninja', types: ['water', 'dark'], formCategory: 'stage2', formBadge: '⏫ 二階進化' },
   { id: 10117, speciesId: 658, name: '甲賀忍蛙', displayName: '小智版甲賀忍蛙', en: 'greninja-ash', types: ['water', 'dark'], formCategory: 'mega', formBadge: '💧 羈絆變身' },
   { id: 727, speciesId: 727, name: '熾焰咆哮虎', displayName: '熾焰咆哮虎', en: 'incineroar', types: ['fire', 'dark'], formCategory: 'stage2', formBadge: '⏫ 二階進化' },
+  { id: 746, speciesId: 746, name: '弱丁魚', displayName: '弱丁魚', en: 'wishiwashi-solo', types: ['water'], formCategory: 'basic', formBadge: '🥚 基礎' },
+  { id: 10127, speciesId: 746, name: '弱丁魚', displayName: '弱丁魚 (魚群形態)', en: 'wishiwashi-school', types: ['water'], formCategory: 'basic', formBadge: '🐟 魚群形態' },
   { id: 888, speciesId: 888, name: '蒼響', displayName: '蒼響', en: 'zacian', types: ['fairy', 'steel'], formCategory: 'basic', formBadge: '🥚 基礎' },
   { id: 10188, speciesId: 888, name: '蒼響', displayName: '蒼響 (劍之王)', en: 'zacian-crowned', types: ['fairy', 'steel'], formCategory: 'mega', formBadge: '⚔️ 劍之王' },
   { id: 1008, speciesId: 1008, name: '密勒頓', displayName: '密勒頓', en: 'miraidon', types: ['electric', 'dragon'], formCategory: 'basic', formBadge: '🥚 基礎' },
@@ -673,16 +676,7 @@ export const HK_POKEMON_ALIASES = {
 };
 
 export function normalizeSpokenQuery(raw) {
-  let q = (raw || '').trim().replace(/[。，、！？!?,.\s]+/g, '');
-  q = q.replace(/^(我要搵|幫我搵|我想搵|搵下|搵|我要|派出|揀|搜尋|查一下|查下|寶可夢|寵物小精靈|精靈)/g, '');
-  if (!q) return '';
-  const lower = q.toLowerCase();
-  if (HK_POKEMON_ALIASES[lower]) return HK_POKEMON_ALIASES[lower];
-  if (HK_POKEMON_ALIASES[q]) return HK_POKEMON_ALIASES[q];
-  for (const [alias, official] of Object.entries(HK_POKEMON_ALIASES)) {
-    if (q.includes(alias)) return official;
-  }
-  return q;
+  return normalizeQueryV55(raw);
 }
 
 export const FALLBACK_TYPE_MOVES = {
@@ -810,13 +804,18 @@ export function classifyPokemonForm(p, parentMap, zhBaseName) {
   const slug = (p.name || '').toLowerCase();
   if (slug.includes('-mega')) {
     const suffix = slug.endsWith('-x') ? ' X' : (slug.endsWith('-y') ? ' Y' : '');
-    return { formCategory: 'mega', formBadge: '🧬 超級進化', displayName: `超級${zhBaseName}${suffix} (Mega)` };
+    return { formCategory: 'mega', formBadge: '🧬 超級進化', displayName: `超級${zhBaseName}${suffix} (超級進化${suffix})` };
   }
   if (slug.includes('-gmax')) {
     return { formCategory: 'gmax', formBadge: '⚡ 超極巨化', displayName: `超極巨化${zhBaseName}` };
   }
   if (slug.includes('terapagos') || slug.includes('ogerpon') || slug.includes('-terastal') || slug.includes('-stellar') || slug.includes('-mask')) {
-    return { formCategory: 'tera', formBadge: '💎 太晶化', displayName: `${zhBaseName} (太晶形態)` };
+    let sub = '太晶形態';
+    if (slug.includes('-stellar')) sub = '星晶形態';
+    else if (slug.includes('-wellspring')) sub = '水井面具';
+    else if (slug.includes('-hearthflame')) sub = '火灶面具';
+    else if (slug.includes('-cornerstone')) sub = '礎石面具';
+    return { formCategory: 'tera', formBadge: '💎 太晶化', displayName: `${zhBaseName} (${sub})` };
   }
   if (slug.includes('-alola')) return { formCategory: 'regional', formBadge: '🌍 阿羅拉形態', displayName: `阿羅拉${zhBaseName}` };
   if (slug.includes('-galar')) return { formCategory: 'regional', formBadge: '🌍 伽勒爾形態', displayName: `伽勒爾${zhBaseName}` };
@@ -824,17 +823,32 @@ export function classifyPokemonForm(p, parentMap, zhBaseName) {
   if (slug.includes('-paldea')) return { formCategory: 'regional', formBadge: '🌍 帕底亞形態', displayName: `帕底亞${zhBaseName}` };
   if (slug.includes('-primal')) return { formCategory: 'mega', formBadge: '🧬 原始回歸', displayName: `原始${zhBaseName}` };
   if (slug.includes('-ash')) return { formCategory: 'mega', formBadge: '💧 羈絆變身', displayName: `小智版${zhBaseName}` };
-  if (slug.includes('-crowned')) return { formCategory: 'mega', formBadge: '⚔️ 王冠形態', displayName: `${zhBaseName} (王冠形態)` };
+  if (slug.includes('-crowned')) return { formCategory: 'mega', formBadge: '⚔️ 劍／盾之王', displayName: slug.includes('zacian') ? `${zhBaseName} (劍之王)` : `${zhBaseName} (盾之王)` };
   if (slug.includes('-eternamax')) return { formCategory: 'gmax', formBadge: '⚡ 無極巨化', displayName: `無極巨化${zhBaseName}` };
+  if (slug.includes('-school')) return { formCategory: 'basic', formBadge: '🐟 魚群形態', displayName: `${zhBaseName} (魚群形態)` };
+  if (slug.includes('-solo')) return { formCategory: 'basic', formBadge: '🐟 單獨形態', displayName: `${zhBaseName}` };
+  if (slug.includes('-origin')) return { formCategory: 'basic', formBadge: '✨ 起源形態', displayName: `${zhBaseName} (起源形態)` };
+  if (slug.includes('-therian')) return { formCategory: 'basic', formBadge: '✨ 靈獸形態', displayName: `${zhBaseName} (靈獸形態)` };
+  if (slug.includes('-blade')) return { formCategory: 'stage2', formBadge: '⚔️ 刀劍形態', displayName: `${zhBaseName} (刀劍形態)` };
+  if (slug.includes('-shield')) return { formCategory: 'stage2', formBadge: '🛡️ 盾牌形態', displayName: `${zhBaseName} (盾牌形態)` };
+  if (slug.includes('-rapid-strike')) return { formCategory: 'stage1', formBadge: '💧 連擊流', displayName: `${zhBaseName} (連擊流)` };
+  if (slug.includes('-single-strike')) return { formCategory: 'stage1', formBadge: '🌙 一擊流', displayName: `${zhBaseName} (一擊流)` };
+  if (slug.includes('-dusk')) return { formCategory: 'stage1', formBadge: '🌇 黃昏形態', displayName: `${zhBaseName} (黃昏形態)` };
+  if (slug.includes('-dawn')) return { formCategory: 'stage1', formBadge: '🌅 拂曉形態', displayName: `${zhBaseName} (拂曉形態)` };
+  if (slug.includes('-ultra')) return { formCategory: 'basic', formBadge: '🌟 究極形態', displayName: `究極${zhBaseName}` };
+  if (slug.includes('-complete')) return { formCategory: 'basic', formBadge: '✨ 完全體', displayName: `${zhBaseName} (完全體)` };
+  if (slug.includes('-hero')) return { formCategory: 'stage1', formBadge: '🦸 全能形態', displayName: `${zhBaseName} (全能形態)` };
+  if (slug.includes('-bloodmoon')) return { formCategory: 'stage2', formBadge: '🌕 赫月', displayName: `${zhBaseName} (赫月)` };
 
   const spId = p.pokemonspecy && p.pokemonspecy.id;
   const parent1 = parentMap[spId];
+  const fallbackDisplay = p.is_default ? zhBaseName : `${zhBaseName} (特別形態)`;
   if (!parent1) {
-    return { formCategory: 'basic', formBadge: '🥚 基礎', displayName: p.is_default ? zhBaseName : `${zhBaseName} (${slug.split('-').slice(1).join(' ')})` };
+    return { formCategory: 'basic', formBadge: '🥚 基礎', displayName: fallbackDisplay };
   }
   const parent2 = parentMap[parent1];
   if (!parent2) {
-    return { formCategory: 'stage1', formBadge: '⬆️ 一階進化', displayName: p.is_default ? zhBaseName : `${zhBaseName} (${slug.split('-').slice(1).join(' ')})` };
+    return { formCategory: 'stage1', formBadge: '⬆️ 一階進化', displayName: fallbackDisplay };
   }
-  return { formCategory: 'stage2', formBadge: '⏫ 二階進化', displayName: p.is_default ? zhBaseName : `${zhBaseName} (${slug.split('-').slice(1).join(' ')})` };
+  return { formCategory: 'stage2', formBadge: '⏫ 二階進化', displayName: fallbackDisplay };
 }

@@ -1518,3 +1518,128 @@ body.focus-battle-mode .move-btn {
   border-color: rgba(250, 204, 21, 0.72);
   background: linear-gradient(160deg, rgba(250, 204, 21, 0.12), var(--surface));
 }
+
+/* ============================================================================
+ * PokeArena v5.5 — Bidirectional Evolution Chain & Encyclopedia Lore Card
+ * ============================================================================ */
+.encyc-card {
+  border-radius: 15px;
+  padding: 10px 12px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+}
+
+.evo-chain-scroll {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px 2px;
+}
+
+.evo-stage-col {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.evo-arrow {
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--sw2-cyan);
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.evo-node-btn {
+  position: relative;
+  min-width: 78px;
+  padding: 6px 8px;
+  border-radius: 13px;
+  background: var(--surface);
+  border: 1.5px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: transform 0.16s var(--sw2-spring), border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.evo-node-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--sw2-cyan);
+}
+
+.evo-node-btn.is-current {
+  border-color: #facc15;
+  background: linear-gradient(160deg, rgba(250, 204, 21, 0.18), var(--surface));
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.35);
+}
+
+.evo-node-name {
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.evo-cond-pill {
+  font-size: 9px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.22);
+  color: #7dd3fc;
+  white-space: nowrap;
+}
+
+.evo-now-tag {
+  font-size: 9px;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #facc15;
+  color: #090d1a;
+}
+
+.stat-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 12px;
+}
+
+.stat-mini-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.stat-mini-lbl {
+  width: 28px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.stat-mini-val {
+  width: 26px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.stat-mini-track {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+
+.stat-mini-fill {
+  height: 100%;
+  border-radius: 999px;
+}

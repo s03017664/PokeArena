@@ -30,6 +30,8 @@ import {
   speakText
 } from './audio.js';
 import { readDexCache, writeDexCache, readPkmnMovesCache, writePkmnMovesCache } from './dexCache.js';
+import { scorePokemonMatch } from './fuzzySearch.js';
+import { fetchPokemonEncyclopedia, renderEncyclopediaAndEvoHtml } from './pokemonEncyclopedia.js';
 import {
   ARCHETYPES,
   HANDICAP_MODES,
@@ -2427,23 +2429,54 @@ function renderDexDetailPane(entry) {
     openHeldItemModal({ mode: 'dex', dexId: entry.id, name: entry.displayName });
   });
   pane.querySelectorAll('.detail-speak-move').forEach((b) => b.addEventListener('click', () => speakText(b.dataset.phrase)));
+
+  // v5.5 Evolution Chain + Encyclopedia Lore Card inside Pokédex Detail Pane
+  const encSlot = document.createElement('div');
+  encSlot.id = 'dexDetailEncycSlot';
+  encSlot.style.marginTop = '10px';
+  pane.appendChild(encSlot);
+  fetchPokemonEncyclopedia(entry.id, state.dexAllEntries).then((enc) => {
+    if (!enc || state.selectedDexId !== entry.id) return;
+    const renderSlot = (expanded) => {
+      encSlot.innerHTML = renderEncyclopediaAndEvoHtml(enc, { currentDexId: entry.id, expanded });
+      encSlot.querySelector('.btn-speak-lore')?.addEventListener('click', (ev) => {
+        playPokemonCry(entry.id);
+        speakText(ev.currentTarget.dataset.loreText || enc.flavorText);
+      });
+      encSlot.querySelector('.btn-toggle-encyc')?.addEventListener('click', () => {
+        playSound('click');
+        renderSlot(!expanded);
+      });
+      encSlot.querySelectorAll('[data-evo-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetId = Number(btn.dataset.evoId);
+          const targetName = btn.dataset.evoName || '';
+          const hit = state.dexAllEntries.find((x) => x.id === targetId) || {
+            id: targetId, speciesId: targetId, name: targetName, displayName: targetName, types: enc.types || ['normal'], formCategory: 'basic'
+          };
+          playSound('click');
+          renderDexDetailPane(hit);
+        });
+      });
+    };
+    renderSlot(false);
+  });
 }
 
 function renderDex() {
-  const rawLower = state.dexSearch.trim().toLowerCase();
-  const normQ = normalizeSpokenQuery(state.dexSearch) || rawLower;
-  const filtered = state.dexAllEntries.filter((p) => {
+  const rawQ = state.dexSearch.trim();
+  let filtered = state.dexAllEntries.filter((p) => {
     if (state.dexFormFilter !== 'all' && p.formCategory !== state.dexFormFilter) return false;
     if (state.dexFilter !== 'all' && !(p.types || []).includes(state.dexFilter)) return false;
-    if (!rawLower) return true;
-    const idStr = String(p.speciesId || p.id).padStart(4, '0');
-    return (
-      p.displayName.toLowerCase().includes(rawLower) ||
-      p.name.includes(normQ) ||
-      (p.en && p.en.toLowerCase().includes(rawLower)) ||
-      idStr.includes(rawLower)
-    );
+    return true;
   });
+  if (rawQ) {
+    filtered = filtered
+      .map((p) => ({ p, m: scorePokemonMatch(p, rawQ) }))
+      .filter((x) => x.m.score > 0)
+      .sort((a, b) => b.m.score - a.m.score || a.p.id - b.p.id)
+      .map((x) => x.p);
+  }
 
   const shown = filtered.slice(0, state.dexPageLimit);
   document.getElementById('dexCountText').textContent = `顯示 ${shown.length} / ${filtered.length} 隻寶可夢`;
@@ -2564,39 +2597,35 @@ function renderMoveQuickChips() {
 }
 
 function searchPokemonCandidatesForMoveLookup(rawQuery) {
-  const q = normalizeSpokenQuery(rawQuery);
-  if (!q) return [];
-  const low = q.toLowerCase();
+  const raw = (rawQuery || '').trim();
+  if (!raw) return [];
   const seen = new Set();
   const matches = [];
-  const add = (item, priority) => {
+  const consider = (item) => {
     if (!item || seen.has(item.id)) return;
-    seen.add(item.id);
-    matches.push({ ...item, _prio: priority });
+    const m = scorePokemonMatch(item, raw);
+    if (m.score > 0) {
+      seen.add(item.id);
+      matches.push({ ...item, _score: m.score, _matchType: m.matchType });
+    }
   };
 
   POKEMON_LIST.forEach((p) => {
-    const enLow = (p.en || '').toLowerCase();
-    if (p.name === q || enLow === low || String(p.dexId) === q) {
-      add({ id: p.dexId, name: p.name, types: p.types || [p.type] }, 1);
-    } else if (p.name.includes(q) || enLow.includes(low)) {
-      add({ id: p.dexId, name: p.name, types: p.types || [p.type] }, 2);
-    }
+    consider({ id: p.dexId, name: p.name, displayName: p.name, en: p.en, types: p.types || [p.type] });
   });
-
   state.dexAllEntries.forEach((e) => {
-    const disp = e.displayName || e.name || '';
-    const nm = e.name || '';
-    const enLow = (e.en || '').toLowerCase();
-    if (disp === q || nm === q || enLow === low || String(e.id) === q) {
-      add({ id: e.id, name: disp, types: e.types || ['normal'] }, disp === q ? 0 : 1);
-    } else if (disp.includes(q) || nm.includes(q) || enLow.includes(low)) {
-      add({ id: e.id, name: disp, types: e.types || ['normal'] }, 3);
-    }
+    consider({ id: e.id, name: e.name, displayName: e.displayName || e.name, en: e.en, types: e.types || ['normal'] });
   });
 
-  matches.sort((a, b) => a._prio - b._prio || a.id - b.id);
-  return matches.slice(0, 10);
+  matches.sort((a, b) => b._score - a._score || a.id - b.id);
+  return matches.slice(0, 10).map((m) => ({
+    id: m.id,
+    name: m.displayName || m.name,
+    types: m.types,
+    _score: m._score,
+    _matchType: m._matchType,
+    _prio: m._score >= 950 ? 0 : (m._score >= 640 ? 1 : 2)
+  }));
 }
 
 function resolvePokemonForMoveLookup(rawQuery) {
@@ -3002,6 +3031,7 @@ function renderMovesLookupView() {
           </div>
           ${formsRowHtml}
         </div>
+        <div id="movePkmnEncycSlot" style="margin-top:8px;display:flex;flex-direction:column;gap:8px;"></div>
       `;
       pkmnHeader.querySelector('#btnMoveHeaderSpeak')?.addEventListener('click', () => {
         playPokemonCry(data.dexId);
@@ -3017,6 +3047,37 @@ function renderMovesLookupView() {
           selectMoveLookupPokemon(Number(btn.dataset.formId), btn.dataset.formName);
         });
       });
+
+      // v5.5 Hydrate Bidirectional Evolution Family Chain + Collapsible Encyclopedia Lore Card
+      const encSlot = pkmnHeader.querySelector('#movePkmnEncycSlot');
+      if (encSlot) {
+        const targetId = data.dexId;
+        fetchPokemonEncyclopedia(targetId, state.dexAllEntries).then((enc) => {
+          if (!enc || state.moveLookupPkmnId !== targetId || state.moveLookupMode !== 'byPkmn') return;
+          const drawEncyc = (expanded) => {
+            encSlot.innerHTML = renderEncyclopediaAndEvoHtml(enc, { currentDexId: targetId, expanded });
+            encSlot.querySelector('.btn-speak-lore')?.addEventListener('click', (ev) => {
+              playPokemonCry(targetId);
+              speakText(ev.currentTarget.dataset.loreText || enc.flavorText);
+            });
+            encSlot.querySelector('.btn-toggle-encyc')?.addEventListener('click', () => {
+              playSound('click');
+              drawEncyc(!expanded);
+            });
+            encSlot.querySelectorAll('[data-evo-id]').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                playSound('click');
+                const nextId = Number(btn.dataset.evoId);
+                const nextName = btn.dataset.evoName || '';
+                if (nextId && nextId !== state.moveLookupPkmnId) {
+                  selectMoveLookupPokemon(nextId, nextName);
+                }
+              });
+            });
+          };
+          drawEncyc(false);
+        });
+      }
     }
   } else {
     if (subTabs) subTabs.classList.add('hidden');
@@ -3347,14 +3408,19 @@ function renderPickerGrid() {
     }
   });
 
-  const rawLower = state.pickerSearch.trim().toLowerCase();
-  const normQ = normalizeSpokenQuery(state.pickerSearch) || rawLower;
-  const filtered = combined.filter((p) => {
+  const rawQ = state.pickerSearch.trim();
+  let filtered = combined.filter((p) => {
     if (state.pickerArchetype !== 'all' && p.archetype !== state.pickerArchetype) return false;
     if (state.pickerFilter !== 'all' && !(p.types || []).includes(state.pickerFilter)) return false;
-    if (!rawLower) return true;
-    return p.displayName.toLowerCase().includes(rawLower) || p.name.includes(normQ) || (p.en && p.en.toLowerCase().includes(rawLower));
+    return true;
   });
+  if (rawQ) {
+    filtered = filtered
+      .map((p) => ({ p, m: scorePokemonMatch(p, rawQ) }))
+      .filter((x) => x.m.score > 0)
+      .sort((a, b) => b.m.score - a.m.score || a.p.id - b.p.id)
+      .map((x) => x.p);
+  }
 
   const grid = document.getElementById('pickerGrid');
   grid.innerHTML = '';
