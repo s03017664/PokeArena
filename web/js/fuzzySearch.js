@@ -322,14 +322,41 @@ export function scorePokemonMatch(entry, rawQuery) {
     }
   }
 
-  // 5. Character Levenshtein / Subsequence fallback
+  // 5. Character Levenshtein / Subsequence / Partial Character Overlap (e.g. 劈斬將軍 -> 仆斬將軍 & 劈斬司令!)
   if (norm.length >= 2) {
     if (Math.abs(norm.length - baseName.length) <= 1) {
       const cDist = levenshtein(norm, baseName);
-      if (cDist <= 1) return { score: 420, matchType: 'fuzzy' };
+      if (cDist <= 1) return { score: 480, matchType: 'fuzzy' };
     }
-    if (norm.length >= 2 && isSubsequence(norm, dispName)) {
-      return { score: 340, matchType: 'fuzzy' };
+    if (isSubsequence(norm, dispName)) {
+      return { score: 410, matchType: 'fuzzy' };
+    }
+    // Partial character & bigram overlap scoring (critical for mixed names like 劈斬將軍 -> 仆斬將軍 + 劈斬司令)
+    const qChars = [...norm];
+    const bChars = [...baseName];
+    let charHits = 0;
+    const bSet = new Set(bChars);
+    qChars.forEach((ch) => { if (bSet.has(ch)) charHits++; });
+    let bigramHits = 0;
+    for (let i = 0; i < qChars.length - 1; i++) {
+      if (baseName.includes(qChars[i] + qChars[i + 1])) bigramHits++;
+    }
+    const overlapRatio = charHits / Math.max(qChars.length, 1);
+    if (bigramHits >= 1 || (charHits >= 2 && overlapRatio >= 0.48)) {
+      return {
+        score: Math.round(320 + overlapRatio * 220 + bigramHits * 95),
+        matchType: 'fuzzy'
+      };
+    }
+    // Phonetic token overlap fallback (handles mixed homophones + swapped characters)
+    if (qTokens.length >= 2 && bTokens.length >= 2) {
+      const bTokSet = new Set(bTokens);
+      let tokHits = 0;
+      qTokens.forEach((tk) => { if (bTokSet.has(tk)) tokHits++; });
+      const tokRatio = tokHits / qTokens.length;
+      if (tokHits >= 2 && tokRatio >= 0.5) {
+        return { score: Math.round(280 + tokRatio * 180), matchType: 'phonetic' };
+      }
     }
   }
 

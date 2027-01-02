@@ -32,6 +32,7 @@ import {
 import { readDexCache, writeDexCache, readPkmnMovesCache, writePkmnMovesCache } from './dexCache.js';
 import { scorePokemonMatch } from './fuzzySearch.js';
 import { fetchPokemonEncyclopedia, renderEncyclopediaAndEvoHtml } from './pokemonEncyclopedia.js';
+import { createSuperEncyclopediaController } from './superEncyclopediaModal.js';
 import {
   ARCHETYPES,
   HANDICAP_MODES,
@@ -121,6 +122,7 @@ const DYNAMIC_FIGHTERS = {};
 let sceneEngine = null;
 let vfxEngine = null;
 let duelCtrl = null;
+let superEncycCtrl = null;
 let gymCtrl = null;
 let workshopCtrl = null;
 let raidCtrl = null;
@@ -2351,6 +2353,7 @@ function renderDexDetailPane(entry) {
       <button id="detailPickP1" type="button" class="hud-pill-btn" style="justify-content:center;padding:10px;border-color:#38bdf8;">💙 爸爸上場</button>
       <button id="detailPickP2" type="button" class="hud-pill-btn" style="justify-content:center;padding:10px;border-color:#fb7185;">❤️ 仔仔上場</button>
     </div>
+    <button id="btnDexOpenSuperEncyc" type="button" class="sw2-btn-gold" style="width:100%;margin-top:8px;padding:10px;font-size:12.5px;">📖 睇完整超級百科（訓練家紀錄＋身高對比＋全形態）</button>
     <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px;">
       <strong style="font-size:12px;">流派專屬技能（點擊朗讀）</strong>
       <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;">
@@ -2368,6 +2371,10 @@ function renderDexDetailPane(entry) {
     assignFighterToPlayer(1, ensureBattleFighterFromDex(entry));
     showToast(`💙 已幫爸爸派出「${entry.displayName}」！`);
     switchTab('battle');
+  });
+  pane.querySelector('#btnDexOpenSuperEncyc')?.addEventListener('click', () => {
+    playSound('switch_ok');
+    superEncycCtrl?.open(entry.id);
   });
   let dexPreviewAnim = false;
   pane.querySelector('#dexDetailArtWrap')?.addEventListener('click', () => {
@@ -3042,7 +3049,8 @@ function renderMovesLookupView() {
                 </div>
               </div>
             </div>
-            <div style="display:flex;align-items:center;gap:6px;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button id="btnMoveOpenSuperEncyc" type="button" class="stage-mini-btn" style="background:linear-gradient(135deg,#ffd43b,#f59e0b);border-color:#fef08a;color:#090d1a;font-weight:900;">📖 睇完整百科簡介</button>
               <button id="btnMoveHeaderSpeak" type="button" class="hud-icon-btn" style="background:rgba(9,13,26,0.45);color:#fff;" title="朗讀精靈名稱">🔊</button>
               <button id="btnClearMoveLookup" type="button" class="stage-mini-btn" style="background:rgba(9,13,26,0.55);border-color:rgba(255,255,255,0.45);color:#fff;">✕ 換查另一隻</button>
             </div>
@@ -3051,6 +3059,10 @@ function renderMovesLookupView() {
         </div>
         <div id="movePkmnEncycSlot" style="margin-top:8px;display:flex;flex-direction:column;gap:8px;"></div>
       `;
+      pkmnHeader.querySelector('#btnMoveOpenSuperEncyc')?.addEventListener('click', () => {
+        playSound('switch_ok');
+        superEncycCtrl?.open(data.dexId);
+      });
       pkmnHeader.querySelector('#btnMoveHeaderSpeak')?.addEventListener('click', () => {
         playPokemonCry(data.dexId);
         speakText(data.name);
@@ -3563,38 +3575,75 @@ function handleVoiceQuery(raw) {
     return;
   }
 
-  const matches = state.dexAllEntries.filter((e) => e.displayName.includes(q) || e.name.includes(q) || (e.en && e.en.toLowerCase().includes(q.toLowerCase()))).slice(0, 6);
+  // v5.7 Unified Fuzzy & Phonetic Candidate Search inside Top Voice Modal (Never cold "not found"!)
+  const seenIds = new Set();
+  const pool = [];
+  const pushPool = (item) => {
+    if (!item || seenIds.has(item.id)) return;
+    seenIds.add(item.id);
+    pool.push(item);
+  };
+  POKEMON_LIST.forEach((p) => pushPool({
+    id: p.dexId, speciesId: p.dexId, name: p.name, displayName: p.name, en: p.en,
+    types: p.types || [p.type], formBadge: '⚔️ 人氣王牌'
+  }));
+  state.dexAllEntries.forEach((e) => pushPool(e));
+
+  const ranked = pool
+    .map((entry) => ({ entry, m: scorePokemonMatch(entry, raw) }))
+    .filter((x) => x.m.score > 0)
+    .sort((a, b) => b.m.score - a.m.score || a.entry.id - b.entry.id)
+    .slice(0, 5);
+
   const box = document.getElementById('voiceResultsBox');
   const statusEl = document.getElementById('voiceStatusText');
   box.innerHTML = '';
-  if (!matches.length) {
-    statusEl.textContent = `搵唔到「${q}」，試下講「比卡超」、「超夢夢」或「噴火龍」！`;
+  if (!ranked.length) {
+    statusEl.textContent = `搵唔到「${raw}」，試下講「比卡超」、「池塘霸主」、「劈斬將軍」或「噴火龍」！`;
     return;
   }
-  statusEl.textContent = `✅ 搵到 ${matches.length} 隻「${q}」相關精靈！`;
-  speakText(`搵到${matches[0].displayName}`);
-  matches.forEach((entry) => {
+  const exactHit = ranked[0].m.score >= 950;
+  statusEl.textContent = exactHit
+    ? `✅ 精準搵到「${ranked[0].entry.displayName}」（共 ${ranked.length} 個相關結果）`
+    : `🔍 幫你搵到最接近「${raw}」嘅前 ${ranked.length} 隻候選寶可夢：`;
+  speakText(`搵到${ranked[0].entry.displayName}`);
+
+  ranked.forEach(({ entry, m }) => {
     const tMeta = getTypeMeta((entry.types && entry.types[0]) || 'normal');
     const row = document.createElement('div');
     row.className = 'glass-panel';
-    row.style.padding = '9px';
+    row.style.padding = '9px 10px';
     row.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-        <div style="display:flex;align-items:center;gap:8px;">
-          <div style="width:44px;height:44px;border-radius:12px;background:${tMeta.grad};padding:3px;">
-            ${renderPokemonImgHtml(entry.id, entry.displayName, 'w-full h-full')}
-          </div>
-          <div>
-            <div style="font-size:13.5px;font-weight:900;">${entry.displayName}</div>
-            <div style="font-size:10.5px;color:var(--text-muted);">${entry.formBadge}</div>
+      <div style="display:flex;flex-direction:column;gap:7px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <div style="width:46px;height:46px;border-radius:12px;background:${tMeta.grad};padding:3px;flex-shrink:0;">
+              ${renderPokemonImgHtml(entry.id, entry.displayName, 'w-full h-full')}
+            </div>
+            <div style="min-width:0;">
+              <div style="font-size:14px;font-weight:900;">${entry.displayName} <span style="font-size:10.5px;opacity:.75;">#${String(entry.id).padStart(4, '0')}</span></div>
+              <div style="font-size:10.5px;color:var(--text-muted);">${entry.formBadge || ''} ${m.matchType === 'phonetic' || m.matchType === 'fuzzy' ? '· 近似推薦' : ''}</div>
+            </div>
           </div>
         </div>
-        <div style="display:flex;gap:5px;">
-          <button type="button" class="hud-pill-btn vp1">💙 爸上場</button>
-          <button type="button" class="hud-pill-btn vp2">❤️ 仔上場</button>
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;">
+          <button type="button" class="hud-pill-btn active-gold v-encyc" style="justify-content:center;padding:6px 4px;font-size:11px;">📖 睇百科</button>
+          <button type="button" class="hud-pill-btn v-moves" style="justify-content:center;padding:6px 4px;font-size:11px;">⚡ 查招式</button>
+          <button type="button" class="hud-pill-btn vp1" style="justify-content:center;padding:6px 4px;font-size:11px;border-color:#38bdf8;">💙 爸上場</button>
+          <button type="button" class="hud-pill-btn vp2" style="justify-content:center;padding:6px 4px;font-size:11px;border-color:#fb7185;">❤️ 仔上場</button>
         </div>
       </div>
     `;
+    row.querySelector('.v-encyc').addEventListener('click', () => {
+      document.getElementById('voiceModal').classList.add('hidden');
+      superEncycCtrl?.open(entry.id);
+    });
+    row.querySelector('.v-moves').addEventListener('click', () => {
+      document.getElementById('voiceModal').classList.add('hidden');
+      switchTab('typeAll');
+      setMoveLookupMode('byPkmn');
+      selectMoveLookupPokemon(entry.id, entry.displayName);
+    });
     row.querySelector('.vp1').addEventListener('click', () => {
       assignFighterToPlayer(1, ensureBattleFighterFromDex(entry));
       document.getElementById('voiceModal').classList.add('hidden');
@@ -4264,11 +4313,46 @@ function initApp() {
   });
   playgroundCtrl.wireEvents();
 
-  // Official Cry on Dex Detail art tap & Battle Fighter avatar tap!
+  // v5.7 Fullscreen Super Encyclopedia Controller
+  superEncycCtrl = createSuperEncyclopediaController({
+    getDexAllEntries: () => state.dexAllEntries,
+    getBattle6MovesForDexId,
+    getPkmnMovesCache: (id) => state.pkmnMovesCache[id],
+    loadPokemonMovesForEncyc: (id, nm) => loadPokemonMovesData(id, nm, false),
+    deployToPlayer: (playerNum, dexId, enc) => {
+      const depEntry = state.dexAllEntries.find((x) => x.id === dexId) || {
+        id: dexId, speciesId: enc.speciesId || dexId, name: enc.displayName, displayName: enc.displayName, types: enc.types || ['normal'], formCategory: 'special', stats: enc.stats
+      };
+      assignFighterToPlayer(playerNum, ensureBattleFighterFromDex(depEntry));
+      showToast(`${playerNum === 1 ? '💙 已幫爸爸' : '❤️ 已幫仔仔'}派出「${enc.displayName}」！`);
+      switchTab('battle');
+    },
+    jumpToMoveLookup: (dexId, name) => {
+      switchTab('typeAll');
+      setMoveLookupMode('byPkmn');
+      selectMoveLookupPokemon(dexId, name);
+    },
+    showToast
+  });
+  superEncycCtrl.wireEvents();
+
+  // Official Cry on Dex Detail art tap & Battle Fighter avatar/name tap (name opens Super Encyclopedia!)
   document.addEventListener('click', (e) => {
     const dexArt = e.target.closest?.('#dexDetailArtWrap');
     if (dexArt && state.selectedDexId) {
       playPokemonCry(state.selectedDexId);
+    }
+    const nm1 = e.target.closest?.('#nameP1');
+    if (nm1 && state.fighters[1]) {
+      const f1 = state.fighters[1];
+      superEncycCtrl?.open(f1.overrideDexId || getPokemon(f1.id).dexId);
+      return;
+    }
+    const nm2 = e.target.closest?.('#nameP2');
+    if (nm2 && state.fighters[2]) {
+      const f2 = state.fighters[2];
+      superEncycCtrl?.open(f2.overrideDexId || getPokemon(f2.id).dexId);
+      return;
     }
     const av1 = e.target.closest?.('#avatarP1');
     if (av1 && state.fighters[1]) {

@@ -14,7 +14,7 @@ android {
         applicationId = "com.ngpaklam.pokearena"
         minSdk = 26
         targetSdk = 35
-        versionCode = 507
+        versionCode = 508
         versionName = "5.7"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

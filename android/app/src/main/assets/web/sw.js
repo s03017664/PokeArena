@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pokearena-v5.7-core-v57';
+const CACHE_NAME = 'pokearena-v5.7-core-v572';
 const OFFLINE_PACK_CACHE = 'pokearena-offline-v5';
 const CORE_ASSETS = [
   './',
@@ -9,7 +9,9 @@ const CORE_ASSETS = [
   './js/storage.js',
   './js/dexCache.js',
   './js/fuzzySearch.js',
+  './js/trainerLore.js',
   './js/pokemonEncyclopedia.js',
+  './js/superEncyclopediaModal.js',
   './js/battleEngine.js',
   './js/hallOfFame.js',
   './js/qrCode.js',

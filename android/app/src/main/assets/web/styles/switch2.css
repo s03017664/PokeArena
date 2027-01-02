@@ -1697,3 +1697,184 @@ body.focus-battle-mode .move-btn {
   line-height: 1.25;
   word-break: break-word;
 }
+
+/* ============================================================================
+ * PokeArena v5.7 — Fullscreen Magazine-Grade "📖 寶可夢超級百科詳情頁"
+ * ============================================================================ */
+.se-sheet {
+  width: 100%;
+  max-width: 1040px;
+  height: 100%;
+  max-height: 96dvh;
+  border-radius: 22px;
+  background: var(--surface-elevated);
+  border: 1.5px solid rgba(0, 229, 255, 0.35);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+@media (max-width: 679px) {
+  .se-sheet {
+    max-height: 100dvh;
+    border-radius: 0;
+    border: none;
+  }
+}
+
+.se-topbar {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--header-bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.se-body {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 14px 16px;
+}
+
+.se-bottom-bar {
+  padding: 10px 14px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--header-bg);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.se-magazine-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (min-width: 740px) {
+  .se-magazine-grid {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    align-items: start;
+    gap: 14px;
+  }
+}
+
+.se-hero-stage {
+  border-radius: 20px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.25), 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+
+.se-hero-art-box {
+  width: 176px;
+  height: 176px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.se-view-mode-pills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  background: rgba(9, 13, 26, 0.42);
+  padding: 4px;
+  border-radius: 13px;
+}
+
+.se-mode-btn {
+  padding: 6px 6px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 900;
+  color: rgba(255, 255, 255, 0.8);
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.se-mode-btn.is-active {
+  background: #ffffff;
+  color: #090d1a;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+}
+
+.se-card {
+  border-radius: 16px;
+  padding: 12px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+}
+
+/* Visual Height Comparison Bar (vs 1.2m Kid) */
+.height-compare-stage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 8px 10px 4px;
+  border-radius: 13px;
+  background: rgba(6, 10, 22, 0.45);
+}
+
+.height-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.height-bar-wrap {
+  width: 100%;
+  height: 92px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-bottom: 2px solid rgba(148, 163, 184, 0.35);
+  padding-bottom: 2px;
+}
+
+.height-silhouette {
+  width: 44px;
+  min-height: 18px;
+  border-radius: 10px 10px 3px 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: height 0.35s var(--sw2-spring);
+}
+
+.height-silhouette.kid-sil {
+  background: linear-gradient(180deg, #38bdf8, #2563eb);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+}
+
+.height-silhouette.pkmn-sil {
+  background: linear-gradient(180deg, #facc15, #f97316);
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.5);
+}
+
+.height-emoji {
+  font-size: 16px;
+}
+
+.height-lbl {
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.height-num {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fde047;
+}

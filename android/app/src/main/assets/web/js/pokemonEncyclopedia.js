@@ -7,18 +7,9 @@
 import { ALL_18_TYPES, TYPE_SUPER, TYPE_RESIST, getTypeMeta, pickZhName, renderPokemonImgHtml } from './data.js';
 import { toTraditionalZh } from './fuzzySearch.js';
 import { readEncyclopediaCache, writeEncyclopediaCache } from './dexCache.js';
+import { GENERATION_GAME_SERIES } from './trainerLore.js';
 
-const GENERATION_ZH = {
-  1: '第 1 世代・關都地區',
-  2: '第 2 世代・城都地區',
-  3: '第 3 世代・豐緣地區',
-  4: '第 4 世代・神奧地區',
-  5: '第 5 世代・合眾地區',
-  6: '第 6 世代・卡洛斯地區',
-  7: '第 7 世代・阿羅拉地區',
-  8: '第 8 世代・伽勒爾地區',
-  9: '第 9 世代・帕底亞地區'
-};
+const GENERATION_ZH = GENERATION_GAME_SERIES;
 
 // Complete 18-type immunity chart for accurate defensive weakness / resistance calculation
 const TYPE_IMMUNE_DEFENDER = {
@@ -182,6 +173,8 @@ export async function fetchPokemonEncyclopedia(dexId, dexAllEntries = [], force 
         pokemonspecy {
           id
           generation_id
+          is_legendary
+          is_mythical
           pokemonspeciesnames(where: { language_id: { _in: [4, 12, 9] } }) { name genus language_id }
           pokemonspeciesflavortexts(where: { language_id: { _in: [4, 12, 9] } }, order_by: { version_id: desc }) {
             flavor_text
@@ -305,6 +298,9 @@ export async function fetchPokemonEncyclopedia(dexId, dexAllEntries = [], force 
       source: 'live',
       id: idNum,
       speciesId: sp.id || idNum,
+      generationId: sp.generation_id || 0,
+      isLegendary: Boolean(sp.is_legendary),
+      isMythical: Boolean(sp.is_mythical),
       name: zhName,
       displayName: row.name && row.name.includes('-') ? translateFormSlugZh(row.name, zhName) : zhName,
       genus,

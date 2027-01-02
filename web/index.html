@@ -220,7 +220,7 @@
 
                   <div class="fighter-identity">
                     <div class="fighter-name-row">
-                      <span id="nameP1" class="fighter-name">噴火龍</span>
+                      <span id="nameP1" class="fighter-name" style="cursor:pointer;" title="點擊睇完整超級百科簡介">噴火龍</span>
                       <span id="typeBadgeP1" class="type-chip" style="background:linear-gradient(135deg,#f97316,#dc2626);">🔥 火</span>
                     </div>
                     <div id="archetypeRowP1" class="archetype-meta-row"></div>
@@ -271,7 +271,7 @@
 
                   <div class="fighter-identity">
                     <div class="fighter-name-row">
-                      <span id="nameP2" class="fighter-name">皮卡丘</span>
+                      <span id="nameP2" class="fighter-name" style="cursor:pointer;" title="點擊睇完整超級百科簡介">皮卡丘</span>
                       <span id="typeBadgeP2" class="type-chip" style="background:linear-gradient(135deg,#facc15,#d97706);">⚡ 電</span>
                     </div>
                     <div id="archetypeRowP2" class="archetype-meta-row"></div>
@@ -1328,6 +1328,31 @@
       <div id="kcQuestionText" style="font-size:16px;font-weight:900;padding:12px;border-radius:14px;background:var(--surface-inset);"></div>
       <div id="kcOptionsGrid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;"></div>
       <div id="kcFeedbackText" style="font-size:12.5px;font-weight:900;text-align:center;min-height:18px;"></div>
+    </div>
+  </div>
+
+  <!-- ==================== v5.7 FULLSCREEN SUPER ENCYCLOPEDIA MODAL ==================== -->
+  <div id="superEncycModal" class="modal-backdrop hidden" style="z-index:10080 !important;">
+    <div class="se-sheet">
+      <div class="se-topbar">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="btnSuperEncycBack" type="button" class="stage-mini-btn hidden">← 上一隻</button>
+          <strong style="font-size:14.5px;font-weight:900;">📖 寶可夢超級百科檔案</strong>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button id="btnSuperEncycCry" type="button" class="stage-mini-btn" title="播放原版叫聲">🔊 叫聲</button>
+          <button id="btnSuperEncycFav" type="button" class="stage-mini-btn">☆ 收藏最愛</button>
+          <button id="btnSuperEncycClose" type="button" class="hud-icon-btn">✕</button>
+        </div>
+      </div>
+
+      <div id="superEncycBody" class="se-body no-scrollbar"></div>
+
+      <div class="se-bottom-bar">
+        <button id="btnSeDeployP1" type="button" class="sw2-btn-primary" style="flex:1;padding:10px 8px;font-size:12.5px;">💙 派爸爸上場</button>
+        <button id="btnSeDeployP2" type="button" class="sw2-btn-coral" style="flex:1;padding:10px 8px;font-size:12.5px;">❤️ 派仔仔上場</button>
+        <button id="btnSeGoMoves" type="button" class="sw2-btn-gold" style="flex:0.85;padding:10px 8px;font-size:12.5px;">⚡ 去招式速查</button>
+      </div>
     </div>
   </div>
 
